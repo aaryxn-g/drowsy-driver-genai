@@ -1,0 +1,166 @@
+{
+  "created": "2026-11-28T14:53:18+00:00",
+  "model": "stabilityai/stable-diffusion-xl-base-1.0",
+  "variant": "fp16",
+  "dtype": "float16",
+  "scheduler": "EulerDiscreteScheduler",
+  "generator_device": "cuda",
+  "settings": {
+    "num_inference_steps": 30,
+    "guidance_scale": 6.5,
+    "height": 1024,
+    "width": 1024
+  },
+  "versions": {
+    "diffusers": "0.31.0",
+    "torch": "2.11.0+cu126",
+    "gpu": "Tesla V100-PCIE-32GB"
+  },
+  "note": "Generated people who do not exist. Seeds are per-candidate; CUDA RNG makes exact regeneration depend on GPU model and library versions.",
+  "candidates": [
+    {
+      "identity_id": "syn01",
+      "seed": 0,
+      "file": "syn01_0.png",
+      "target_band": "Light",
+      "gender_presentation": "female_presenting",
+      "prompt": "a 30-year-old woman with very fair light skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn01",
+      "seed": 1,
+      "file": "syn01_1.png",
+      "target_band": "Light",
+      "gender_presentation": "female_presenting",
+      "prompt": "a 30-year-old woman with very fair light skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn01",
+      "seed": 2,
+      "file": "syn01_2.png",
+      "target_band": "Light",
+      "gender_presentation": "female_presenting",
+      "prompt": "a 30-year-old woman with very fair light skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn01",
+      "seed": 3,
+      "file": "syn01_3.png",
+      "target_band": "Light",
+      "gender_presentation": "female_presenting",
+      "prompt": "a 30-year-old woman with very fair light skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn02",
+      "seed": 0,
+      "file": "syn02_0.png",
+      "target_band": "Medium",
+      "gender_presentation": "male_presenting",
+      "prompt": "a 35-year-old man with medium olive-tan skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn02",
+      "seed": 1,
+      "file": "syn02_1.png",
+      "target_band": "Medium",
+      "gender_presentation": "male_presenting",
+      "prompt": "a 35-year-old man with medium olive-tan skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn02",
+      "seed": 2,
+      "file": "syn02_2.png",
+      "target_band": "Medium",
+      "gender_presentation": "male_presenting",
+      "prompt": "a 35-year-old man with medium olive-tan skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn02",
+      "seed": 3,
+      "file": "syn02_3.png",
+      "target_band": "Medium",
+      "gender_presentation": "male_presenting",
+      "prompt": "a 35-year-old man with medium olive-tan skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn03",
+      "seed": 0,
+      "file": "syn03_0.png",
+      "target_band": "Dark",
+      "gender_presentation": "female_presenting",
+      "prompt": "a 28-year-old woman with deep dark brown skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn03",
+      "seed": 1,
+      "file": "syn03_1.png",
+      "target_band": "Dark",
+      "gender_presentation": "female_presenting",
+      "prompt": "a 28-year-old woman with deep dark brown skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn03",
+      "seed": 2,
+      "file": "syn03_2.png",
+      "target_band": "Dark",
+      "gender_presentation": "female_presenting",
+      "prompt": "a 28-year-old woman with deep dark brown skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn03",
+      "seed": 3,
+      "file": "syn03_3.png",
+      "target_band": "Dark",
+      "gender_presentation": "female_presenting",
+      "prompt": "a 28-year-old woman with deep dark brown skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn04",
+      "seed": 0,
+      "file": "syn04_0.png",
+      "target_band": "Dark",
+      "gender_presentation": "male_presenting",
+      "prompt": "a 40-year-old man with dark brown skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn04",
+      "seed": 1,
+      "file": "syn04_1.png",
+      "target_band": "Dark",
+      "gender_presentation": "male_presenting",
+      "prompt": "a 40-year-old man with dark brown skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn04",
+      "seed": 2,
+      "file": "syn04_2.png",
+      "target_band": "Dark",
+      "gender_presentation": "male_presenting",
+      "prompt": "a 40-year-old man with dark brown skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    },
+    {
+      "identity_id": "syn04",
+      "seed": 3,
+      "file": "syn04_3.png",
+      "target_band": "Dark",
+      "gender_presentation": "male_presenting",
+      "prompt": "a 40-year-old man with dark brown skin, photorealistic studio portrait photograph, frontal head-and-shoulders, looking straight into the camera, neutral relaxed expression, mouth closed, eyes fully open, no glasses, soft even diffuse lighting, plain light grey background, sharp focus, 85mm lens, natural skin texture",
+      "negative_prompt": "closed eyes, squinting, half-closed eyes, sunglasses, glasses, smiling, teeth, open mouth, hat, hair over eyes, tilted head, profile, three-quarter view, harsh shadows, rim light, dramatic lighting, cartoon, illustration, painting, 3d render, anime, blurry, watermark, text, jewelry"
+    }
+  ]
+}

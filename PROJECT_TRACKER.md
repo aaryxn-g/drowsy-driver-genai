@@ -62,6 +62,10 @@ so nothing gets lost between sessions. Each phase folder has its own README with
 - [ ] 2.3 Diversity injection plan implemented (identity sampling weighted to underrepresented subgroups, lighting, angle, occlusion)
 - [ ] 2.4 Generator quality validation report (identity/motion-fidelity/FID + failure-mode log)
 
+- [x] 2.P (2026-11-28) **Phase 2 pilot, Gate 4: FAILED on both pre-registered criteria.** LivePortrait, 4 SDXL identities × 8 driving clips = 32. PRIMARY (own-clip baseline) Spearman −0.59 [−0.89, 0.20], n=29 (3 unmeasurable); ADDED (production per-identity baseline) 0.52 [−0.33, 0.91], Pearson 0.10. Eyelid movement transfers (frame EAR correlation 0.92–0.97); sustained closure does not: drivers at PERCLOS 0.56 / 0.68 give synthetic 0.02 / 0.06. Control: real driving faces under the own-clip policy score −0.24 (with the subject's alert baseline, 0.98), so the primary criterion cannot pass even with perfect reenactment. Detection rate 100% on all clips and identities. `drv_15_0` fails visibly for all four identities (head shrink, warping). Not scaled up — `phase2_generator/pilot_report.md`, `phase2_generator/pilot/results/`
+- [ ] 2.P Decide after Gate 4: tuning round (eye retargeting first?) or another generator; whether the primary criterion stands, given the control shows it cannot pass
+- [ ] 2.P Full run: per-identity baseline from a dedicated alert-driven clip, falling back to pooling, recorded per identity; bin identities by measured ITA, not prompt
+
 ## Phase 3 — Synthetic dataset construction
 - [ ] Untargeted (distribution-matched) synthetic batch generated
 - [ ] Targeted (subgroup-balanced) synthetic batch generated

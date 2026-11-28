@@ -1,0 +1,1 @@
+Selection rule: one seed for all four identities (comparable framing, so face size cannot confound per-identity detection rate), the seed at which every identity's MEASURED ITA (phase1 subgroups.compute_ita) falls in its target band. Seeds 0 and 2 are extreme close-ups; seed 3 puts syn03 in Medium and syn04 in Medium. Seed 1 is the only seed that passes for all four.

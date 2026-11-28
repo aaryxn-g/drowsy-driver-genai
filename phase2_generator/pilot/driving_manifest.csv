@@ -1,0 +1,9 @@
+video_id,subject_id,fold,class,part,relpath,size_bytes,rotation_deg,rotation_method,stored_width,stored_height,effective_width,effective_height,fps,duration_s,bitrate_kbps,probe_error,is_synthetic,provenance_id
+drv_39_0_t390,39,4,alert,,driving/drv_39_0_t390.mp4,11361714,0,none,512,512,512,512,30.0015479876161,59.996904184510605,1514.0,,False,uta-rldd-39_0-f11725
+drv_14_10_t150,14,2,drowsy,,driving/drv_14_10_t150.mp4,13888955,0,none,512,512,512,512,30.00163700323918,59.99672617216387,1851.0,,False,uta-rldd-14_10-f4501
+drv_08_5_t390,08,1,low_vigilant,,driving/drv_08_5_t390.mp4,19189566,0,none,512,512,512,512,30.001661998707334,59.99667618672444,2558.0,,False,uta-rldd-08_5-f11700
+drv_15_0_t120,15,2,alert,,driving/drv_15_0_t120.mp4,29780168,0,none,512,512,512,512,30.002567999580734,59.994864440442356,3971.0,,False,uta-rldd-15_0-f3587
+drv_26_5_t540,26,3,low_vigilant,,driving/drv_26_5_t540.mp4,31737978,0,none,512,512,512,512,30.007010000934667,59.985983273372895,4232.0,,False,uta-rldd-26_5-f16304
+drv_33_5_t420,33,3,low_vigilant,,driving/drv_33_5_t420.mp4,19478039,0,none,512,512,512,512,15.006171999863978,59.97532215465463,2598.0,,False,uta-rldd-33_5-f6244
+drv_50_10_t480,50,5,drowsy,,driving/drv_50_10_t480.mp4,28270744,0,none,512,512,512,512,30.026104999034935,60.014444099823066,3768.0,,False,uta-rldd-50_10-f14119
+drv_13_10_t30,13,2,drowsy,,driving/drv_13_10_t30.mp4,21180853,0,none,512,512,512,512,29.791262998844548,59.98402954817017,2824.0,,False,uta-rldd-13_10-f640

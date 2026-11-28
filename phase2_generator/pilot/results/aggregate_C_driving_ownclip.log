@@ -1,0 +1,28 @@
+[aggregate] estimating per-subject eye baselines from alert videos
+[aggregate] baselines for 8 subjects
+  WARNING drv_08_5_t390: no alert video, baseline from fallback:any-class
+  WARNING drv_13_10_t30: no alert video, baseline from fallback:any-class
+  WARNING drv_14_10_t150: no alert video, baseline from fallback:any-class
+  WARNING drv_26_5_t540: no alert video, baseline from fallback:any-class
+  WARNING drv_33_5_t420: no alert video, baseline from fallback:any-class
+  WARNING drv_50_10_t480: no alert video, baseline from fallback:any-class
+
+wrote 8 videos to /home/Shivang/aaryan_drowsy/phase2_generator/pilot/results/features_C_driving_ownclip.csv
+wrote 118 closure events to /home/Shivang/aaryan_drowsy/phase2_generator/pilot/results/events_C_driving_ownclip.csv
+
+mean by class (sanity check: PERCLOS should rise left to right)
+              perclos80_mean  n_microsleeps  blink_rate_per_min  mean_reopening_speed  detection_rate
+class                                                                                                
+alert                  0.061            0.5              16.511                 2.141           1.000
+low_vigilant           0.045            0.0              13.346                 2.741           0.993
+drowsy                 0.029            0.0              11.673                 3.168           1.000
+
+pitch_confounded videos by class (pitch moves with vertical position; a slump or a real head drop)
+              confounded  videos  fraction
+class                                     
+alert                  0       2       0.0
+low_vigilant           0       3       0.0
+drowsy                 0       3       0.0
+
+low_resolution (short side < 360px): 0 videos, 0 subjects, flagged and kept
+

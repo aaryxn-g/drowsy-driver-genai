@@ -2,3 +2,8 @@
 external/
 logs/
 pilot/driving/*.mp4
+pilot/frames/
+pilot/identities/syn0?_[023].png
+pilot/synthetic/_lp_tmp/
+pilot/synthetic/*.log
+pilot/driving/*.pkl

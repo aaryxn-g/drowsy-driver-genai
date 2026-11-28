@@ -1,0 +1,50 @@
+[aggregate] estimating per-subject eye baselines from alert videos
+[aggregate] baselines for 29 subjects
+  WARNING p2pilot-lp-syn01-drv_08_5_t390: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn01-drv_13_10_t30: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn01-drv_14_10_t150: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn01-drv_26_5_t540: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn01-drv_33_5_t420: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn01-drv_39_0_t390: eye baseline is degenerate (open 0.3396, closed 0.3275, span 0.0121); subject skipped. Check that the landmarker tracked this face and that the clip contains blinks.
+  WARNING p2pilot-lp-syn01-drv_50_10_t480: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn02-drv_08_5_t390: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn02-drv_13_10_t30: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn02-drv_14_10_t150: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn02-drv_26_5_t540: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn02-drv_33_5_t420: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn02-drv_39_0_t390: eye baseline is degenerate (open 0.3343, closed 0.3196, span 0.0147); subject skipped. Check that the landmarker tracked this face and that the clip contains blinks.
+  WARNING p2pilot-lp-syn02-drv_50_10_t480: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn03-drv_08_5_t390: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn03-drv_13_10_t30: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn03-drv_14_10_t150: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn03-drv_26_5_t540: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn03-drv_33_5_t420: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn03-drv_39_0_t390: eye baseline is degenerate (open 0.3646, closed 0.3538, span 0.0108); subject skipped. Check that the landmarker tracked this face and that the clip contains blinks.
+  WARNING p2pilot-lp-syn03-drv_50_10_t480: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn04-drv_08_5_t390: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn04-drv_13_10_t30: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn04-drv_14_10_t150: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn04-drv_26_5_t540: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn04-drv_33_5_t420: no alert video, baseline from fallback:any-class
+  WARNING p2pilot-lp-syn04-drv_50_10_t480: no alert video, baseline from fallback:any-class
+
+wrote 29 videos to /home/Shivang/aaryan_drowsy/phase2_generator/pilot/results/features_A_synthetic_ownclip.csv
+wrote 380 closure events to /home/Shivang/aaryan_drowsy/phase2_generator/pilot/results/events_A_synthetic_ownclip.csv
+WARNING 3 manifest rows had no extracted frames
+
+mean by class (sanity check: PERCLOS should rise left to right)
+              perclos80_mean  n_microsleeps  blink_rate_per_min  mean_reopening_speed  detection_rate
+class                                                                                                
+alert                  0.086          2.600               7.604                 2.009             1.0
+low_vigilant           0.048          0.417               6.004                 2.322             1.0
+drowsy                 0.035          1.000               8.960                 2.702             1.0
+
+pitch_confounded videos by class (pitch moves with vertical position; a slump or a real head drop)
+              confounded  videos  fraction
+class                                     
+alert                  0       5       0.0
+low_vigilant           0      12       0.0
+drowsy                 0      12       0.0
+
+low_resolution (short side < 360px): 0 videos, 0 subjects, flagged and kept
+

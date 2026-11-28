@@ -1,0 +1,5 @@
+identity_id,seed,file,target_band,gender_presentation,ita_deg,ita_category,collapsed_band
+syn01,1,syn01_1.png,Light,female_presenting,60.7,Very light,Light
+syn02,1,syn02_1.png,Medium,male_presenting,32.5,Intermediate,Medium
+syn03,1,syn03_1.png,Dark,female_presenting,-13.5,Brown,Dark
+syn04,1,syn04_1.png,Dark,male_presenting,-26.4,Brown,Dark

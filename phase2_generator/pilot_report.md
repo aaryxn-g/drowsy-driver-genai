@@ -1,0 +1,169 @@
+# Phase 2 pilot: does reenactment preserve eye closure? (Gate 4)
+
+2026-11-28. Generator LivePortrait `9b294b3`, fp16, V100, torch 2.11.0+cu126. 4 SDXL identities
+× 8 driving clips = 32 clips. Nothing beyond these 32 was generated.
+
+## Verdict
+
+**Gate 4 fails on both pre-registered criteria.** Both criteria and the 0.8 / 0.5 thresholds
+were committed in `9cde00e` before any correlation existed.
+
+| Criterion | Spearman ρ, all clips [95% CI, resampling driving clips] | n | Pearson r | Threshold |
+|---|---|---|---|---|
+| **PRIMARY**: own-clip baseline | **−0.59** [−0.89, 0.20] | 29 | −0.46 | fail (< 0.5) |
+| **ADDED**: production per-identity baseline | **0.52** [−0.33, 0.91] | 32 | 0.10 | fail (< 0.8; primary not in band) |
+
+Scaling up needs both criteria at 0.8 or above, or both in [0.5, 0.8) with a tuning round in
+between. Neither holds. Three clips (syn01, syn02 and syn03 driven by `drv_39_0`) were
+unmeasurable under the own-clip policy: the synthetic eye barely moved, so Phase 1 refused a
+degenerate baseline. They are counted, not dropped.
+
+## Why: what transfers and what does not
+
+**Eyelid movement transfers. Sustained closure does not.**
+
+- Frame-by-frame, synthetic and driving EAR series correlate at 0.92 to 0.97 on most clips
+  (median per identity 0.92 to 0.93). Blinks and closures happen at the right moments.
+- The level the eye sits at does not follow the driver. Driver mean openness falls from 0.83
+  to 0.15 across the eight clips; synthetic mean openness stays between 0.54 and 0.94:
+
+| Driving clip | Driver PERCLOS80 | Driver mean openness | Synthetic mean openness (mean of 4) | Synthetic PERCLOS80, production (mean of 4) |
+|---|---|---|---|---|
+| drv_39_0 | 0.010 | 0.83 | 0.92 | 0.000 |
+| drv_14_10 | 0.030 | 0.84 | 0.94 | 0.015 |
+| drv_08_5 | 0.060 | 0.98 | 0.90 | 0.007 |
+| drv_15_0 | 0.098 | 0.77 | 0.54 | 0.127 (visibly failed clip, see below) |
+| drv_26_5 | 0.180 | 0.55 | 0.71 | 0.088 |
+| drv_33_5 | 0.296 | 0.39 | 0.80 | 0.043 |
+| drv_50_10 | 0.555 | 0.26 | 0.79 | 0.016 |
+| drv_13_10 | 0.683 | 0.15 | 0.65 | 0.063 |
+
+PERCLOS80 counts time spent at least 80% closed, so it measures exactly the sustained state that
+is lost. The two drowsiest drivers, at 0.56 and 0.68, produce synthetic clips that score 0.02 and
+0.06: a drowsy driver becomes an alert-looking synthetic. **If these clips were used for
+training, drowsy-labelled synthetic clips would look alert, and nothing in the pipeline would
+flag it.** This pilot was run to catch exactly that failure.
+
+Why LivePortrait does this is not established here. The pipeline adds the driver's expression
+change since frame 0 to the source's open eyes, so a large sustained delta should close them. The
+motion extractor appears not to carry long closures, perhaps because talking-head training data
+rarely contains them. That is a hypothesis, not a finding.
+
+## The primary criterion cannot pass, even with perfect reenactment
+
+Control C runs the real driving faces through the same crop, re-encode, extractor and own-clip
+policy, with no reenactment at all. It scores **ρ = −0.24** against ground truth. The same crops
+scored with each subject's alert-video baseline reproduce ground truth at **ρ = 0.98**, so the
+crop is faithful and the loss comes from the own-clip policy itself. This is the failure CLAUDE.md
+already describes: a within-clip percentile rescales drowsiness away, because a drowsy clip may
+never contain an open eye. Synthetic own-clip against driving own-clip is ρ = 0.87: under the same
+policy, the synthetic reproduces what the real face gives.
+
+So the primary criterion fails here as a measurement, not as a verdict on reenactment. Only the
+added production criterion is informative about transfer, and that one fails for the reason
+above. Whether to drop or replace the primary criterion is your decision. If it changes, that
+change happens after these results and must be recorded as such.
+
+## Diagnostics (POST-HOC, not pre-registered)
+
+Requested after the raw EAR traces of 5 clips had been seen. They explain the gate; they do not
+decide it. The driving side uses the original source frames with the subject's alert baseline;
+the synthetic side uses the production per-identity baseline, fixed across that identity's 8
+clips.
+
+| | Spearman ρ (all 32) | Pearson r | Per identity ρ |
+|---|---|---|---|
+| D1 mean openness, synthetic vs driving | 0.61 | 0.42 | 0.55 to 0.67 |
+| D2 openness range p90 − p2 | 0.36 | 0.44 | 0.29 to 0.43 |
+| D4 PERCLOS80, synthetic rescaled to own p2/p90 | −0.48 | −0.43 | −0.60 to −0.24 |
+| D3 compression factor against driver PERCLOS | 0.93 | 0.83 | 0.91 to 0.95 |
+
+- **D3 is not constant.** Synthetic range divided by driving range averages 1.00, but runs from
+  0.23 to 2.13 (CV 0.48; per identity CV 0.45 to 0.55), and it rises with driver drowsiness. On
+  alert clips the synthetic moves less than the driver (about 0.3 to 0.5). On drowsy clips it
+  moves more (about 2.0), because the driver's eye sits near closed with little range while the
+  synthetic keeps blinking around an open level. By the criterion you set, a variable factor is
+  **not correctable by normalisation**.
+- Raw-EAR closure depth (synthetic p90 − p2 over driving p90 − p2) is steadier: median 0.57,
+  range 0.42 to 0.91, CV 0.23. The synthetic eye closes about 40% less deeply in EAR terms.
+- **D4 is not new information.** Phase 1's baseline already is the p2/p90 rescale
+  (`config.EAR_CLOSED_PERCENTILE` = 2, `EAR_OPEN_PERCENTILE` = 90), so D4 had to reproduce the
+  primary measurement. It does: max |D4 − A| = 0.0000 over the 29 measurable clips; the three
+  extra rows are the clips the primary could not score. It confirms the code path; it does not
+  estimate what a per-identity baseline recovers. The production criterion does that, at 0.52.
+- Blink rate, synthetic vs driving: Spearman 0.30 (Pearson 0.49). Mean reopening speed: 0.29
+  (Pearson 0.27, n = 25 clips with a measurable reopening). Both are measured with the own-clip
+  baseline; the production-baseline versions were not computed.
+
+## Tracking fairness
+
+Face detection rate is **100% on all 32 clips, for every identity**. There is no per-identity
+tracking difference to report. Four studio-lit identities cannot show one, and the full run should
+re-check under varied lighting.
+
+## Clips where generation visibly failed
+
+From `pilot/results/gate4_contact_sheet.jpg`, six frames per clip:
+
+- **`drv_15_0` × all four identities.** The driver (wearing a cap) leans far back, and the
+  synthetic head shrinks with heavy warping: smeared hair for syn01, a duplicated grey ghost of
+  syn03's hair bun, and a bright halo around syn04's head. This clip also supplies the one
+  synthetic PERCLOS above 0.1.
+- **syn04 × `drv_08_5`**: a faint halo around the head in the middle frames.
+- **`drv_13_10` × all four**: eyes visibly open in every sampled frame while the driver's are
+  near closed for the whole minute. The rendering is clean; the content is wrong.
+- No output is frozen, black, or short. Frame counts match the driving clips exactly. syn03's
+  high "frozen fraction" (up to 0.69) is a metric artefact: her face is smaller in frame and
+  darker, so the same motion produces smaller pixel differences. Her frame-level EAR correlation
+  (0.93) matches the other identities.
+
+## Method notes and caveats
+
+- **Baselines.** The primary criterion uses each clip's own p2/p90, and this pilot shows that
+  policy cannot recover PERCLOS. The production policy pools p2/p90 over all 8 of an identity's
+  clips, because the alert-driven clip alone can be degenerate (syn01 × `drv_39_0`, EAR span
+  0.012). **Open design question for the full run:** try a dedicated alert-driven baseline clip
+  per identity first, fall back to pooling, and record which was used. Every identity here used
+  pooling (`baseline_source` = `fallback:any-class` in `features_P_synthetic_production.csv`).
+- **Start nudge.** Each driving clip starts on an open-eye frame, because LivePortrait applies
+  expression relative to the first driving frame. Six clips met tier 1 (openness ≥ 0.85, nudges
+  of −3.9 to +3.4 s). `drv_50_10` and `drv_13_10` needed tier 2 (≥ 0.75, nudges of about −9 s),
+  because a deep-drowsy minute may never reach 0.85. Ground truth is re-measured on the exact
+  frames cut (`perclos80_cut`): 0.555 and 0.683, against window values of 0.502 and 0.750.
+- **Frame rate.** LivePortrait writes `int(fps)`, so a 29.97 fps driver becomes 29 fps. That
+  shifts blink timing by about 3% and leaves PERCLOS, the measured quantity, unaffected. Most
+  crops here were written at 30.0 fps and came out at 30.
+- **Identities.** They are fictional SDXL people (prompts and seeds in `pilot/identities/`). The
+  measured ITA band disagreed with the prompt for 5 of 16 candidates; the "deep dark brown" prompt
+  measured anywhere from −13.5° to +40.2° across seeds. Seed 1 is the only seed that puts all four
+  in their target band. The full run must bin identities by measured ITA, not by prompt.
+- **Small n.** There are 8 driving clips, so the 32 points are 8 driving values seen 4 times. CIs
+  resample driving clips, and per-identity correlations rest on 7 or 8 points each.
+- **Leakage invariant.** A synthetic clip's `fold` is its driving subject's fold, because it
+  carries that real person's motion. `pilot_manifest.check_manifest` enforces this.
+- **Licences.** LivePortrait code is MIT. InsightFace buffalo_l weights are for non-commercial
+  research. SDXL base is CreativeML Open RAIL++-M.
+
+## What would have to change
+
+These are options, not a plan. Any tuning round is your call under the gate rule.
+
+1. **LivePortrait eye retargeting** (`--flag-eye-retargeting`, marked WIP by its authors). It sets
+   each output frame's eye-open ratio from the driving frame's absolute ratio instead of a delta
+   from frame 0, which is aimed at the sustained level this pilot loses. **I'd try this first.**
+2. **Non-relative motion** (`--no-flag-relative-motion`): copies the driver's absolute expression,
+   at some cost in identity preservation.
+3. **A different generator, or a post-hoc eyelid controller** that drives eye closure explicitly
+   from the driver's measured openness.
+
+Whatever is tried, keep the control-C comparison. It is what separates "reenactment fails" from
+"the measurement fails".
+
+## Files
+
+`pilot/results/`: `gate4_summary.csv` (all correlations), `gate4_clips.csv` (per clip, every
+variant and diagnostic), `gate4_per_identity.csv`, `gate4_compression.csv`,
+`gate4_control_crop_subject_baseline.csv`, `gate4_scatter.png` (primary),
+`gate4_scatter_production.png` (added criterion), `gate4_contact_sheet.jpg`.
+Manifests: `pilot/synthetic_manifest.csv` (Phase 1 shape plus provenance) and
+`pilot/driving_manifest.csv`. Code: `gen/`; tests: `tests/test_pilot_manifest.py`.

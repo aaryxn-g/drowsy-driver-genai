@@ -1,0 +1,17 @@
+file,ita_deg,ita_category,note
+syn01_0.png,60.4,Very light,single image; fewer_than_3_candidates is expected
+syn01_1.png,60.7,Very light,
+syn01_2.png,62.4,Very light,
+syn01_3.png,61.0,Very light,
+syn02_0.png,34.8,Intermediate,
+syn02_1.png,32.5,Intermediate,
+syn02_2.png,39.5,Intermediate,
+syn02_3.png,45.2,Light,prompt targeted Medium
+syn03_0.png,5.0,Brown,
+syn03_1.png,-13.5,Brown,
+syn03_2.png,20.4,Tan,prompt targeted Dark
+syn03_3.png,40.2,Intermediate,prompt targeted Dark
+syn04_0.png,9.9,Brown,
+syn04_1.png,-26.4,Brown,
+syn04_2.png,22.2,Tan,prompt targeted Dark
+syn04_3.png,26.8,Tan,prompt targeted Dark

@@ -141,6 +141,11 @@ and tracking, but its exposure confound cannot be tested yet. Writeup: `phase1_b
 Phase 4 primary endpoint is fixed: the paired change in skin-tone gap (tracker, 2026-11-28).
 Annotator 2 / κ and the ITA spot-check are still outstanding.
 
+Phase 2 pilot (2026-11-28): Gate 4 FAILED. LivePortrait transfers eyelid movement but not sustained
+closure, so drowsy drivers become alert-looking synthetic clips. Do not scale up generation. Never score
+synthetic or real PERCLOS with a within-clip baseline: on real faces it scores −0.24 against ground truth.
+See `phase2_generator/pilot_report.md`.
+
 If data is not present under the configured dataset root, say so and stop rather than
 producing placeholder numbers.
 
