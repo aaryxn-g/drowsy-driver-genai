@@ -2,7 +2,7 @@
 
 Last updated 2026-11-28. Source for the Phase 1 deliverable report. Every number here points
 at a results file; the rules behind each analysis were committed before it was run (decision
-rows dated 2026-11-28 in `PROJECT_TRACKER.md`, commits `843f080` and `e013f8c`).
+rows dated 2026-11-28 in `PROJECT_TRACKER.md`, commits `bc99de6` (pre-rewrite `843f080`) and `8dbe8fc` (pre-rewrite `e013f8c`)).
 
 ## Setup
 

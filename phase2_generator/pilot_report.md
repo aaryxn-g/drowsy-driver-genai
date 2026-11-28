@@ -6,7 +6,7 @@
 ## Verdict
 
 **Gate 4 fails on both pre-registered criteria.** Both criteria and the 0.8 / 0.5 thresholds
-were committed in `9cde00e` before any correlation existed.
+were committed in `56e6f9e` (pre-rewrite `9cde00e`) before any correlation existed.
 
 | Criterion | Spearman ρ, all clips [95% CI, resampling driving clips] | n | Pearson r | Threshold |
 |---|---|---|---|---|
@@ -172,7 +172,7 @@ Manifests: `pilot/synthetic_manifest.csv` (Phase 1 shape plus provenance) and
 
 # Eye-retargeting test (2026-11-28): FAILED both criteria
 
-Pre-registered in `2eff5ae` before any retargeted clip existed. syn01 × the same 8 drivers,
+Pre-registered in `e269b21` (pre-rewrite `2eff5ae`) before any retargeted clip existed. syn01 × the same 8 drivers,
 LivePortrait flags identical to the pilot except `--flag-eye-retargeting`. The results are paired
 with syn01's pilot clips on the same drivers. Files: `pilot/results/retarget_*`.
 
@@ -195,7 +195,7 @@ The two drowsiest drivers:
 | Synthetic mean openness, pilot → retargeted | 0.817 → 0.697 | 0.635 → 0.779 |
 | Frame-level EAR correlation, pilot → retargeted | 0.920 → 0.970 | 0.936 → 0.938 |
 
-**The two-pass test was not run.** Its pre-registration (`f077a57`) made it conditional on this
+**The two-pass test was not run.** Its pre-registration (`544f319` (pre-rewrite `f077a57`)) made it conditional on this
 test passing C1 and C2.
 
 ## Why retargeting cannot fix it
