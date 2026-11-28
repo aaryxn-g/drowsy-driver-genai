@@ -10,6 +10,11 @@ Subcommands, in order (env in brackets):
   generate        [venv]   4 calibration clips, retargeting on, driven by the ramp templates
   analyse         [drowsy] unchanged Phase 1 extractor; transfer function, monotonicity,
                            closure depth, isotonic inverse; stop rule
+Stage B:
+  targets         [drowsy] each test driver's Phase 1 openness on the exact cut frames (subject
+                           alert baseline), NaN runs interpolated, clipped to [0, 1], through
+                           syn01's inverse
+  write-templates [venv]   copy of each driver's template with c_eyes_lst = [[r, r]] per frame
 
 LivePortrait's code is not modified anywhere; only its inputs are.
 """
@@ -49,7 +54,7 @@ def cmd_select() -> None:
     from src import aggregate, blinks  # phase1, via pilot_driving's sys.path
 
     windows = pd.read_csv(pdv.P1 / "data" / "window_features_w60_s30.csv",
-                          dtype={"subject_id": str, "video_id": str})
+                          dtype={"subject_id": str, "video_id": str}).rename(columns={"class": "cls"})
     vf = pd.read_csv(pdv.P1 / "data" / "video_features.csv", dtype={"video_id": str})
     manifest = pd.read_csv(pdv.P1 / "data" / "manifest.csv", dtype=str)
     test = pd.read_csv(PILOT / "driving" / "driving_clips.csv", dtype={"subject_id": str})
@@ -228,6 +233,104 @@ def cmd_analyse() -> None:
     print("STAGE A:", "PASS" if res.stage_a_pass.all() else "STOP (an identity failed)")
 
 
+# ------------------------------------------------------------------ Stage B
+STAGE_B = CAL / "stage_b"
+PER_FRAME = STAGE_B / "per_frame"      # real-driver per-frame series: never committed
+B_TEMPLATES = STAGE_B / "templates"    # .pkl, derived from real motion: never committed
+B_IDENTITY = "syn01"
+
+
+def _nan_runs(x) -> int:
+    import numpy as np
+    m = np.isnan(x).astype(int)
+    return int(((np.diff(np.r_[0, m]) == 1)).sum())
+
+
+def cmd_targets() -> None:
+    """[drowsy] Driver openness on the exact cut frames, through syn01's inverse."""
+    import numpy as np
+    import pandas as pd
+    from . import pilot_driving as pdv
+    from src import aggregate, blinks
+
+    manifest = pd.read_csv(pdv.P1 / "data" / "manifest.csv", dtype=str)
+    drv = pd.read_csv(PILOT / "driving" / "driving_clips.csv",
+                      dtype={"subject_id": str, "video_id": str}).rename(columns={"class": "cls"})
+    inv = pd.read_csv(CAL / "transfer_inverse.csv")
+    inv = inv[inv.identity_id == B_IDENTITY].sort_values("openness")
+    grid, cmd_grid = inv.openness.to_numpy(float), inv.commanded_eye_ratio.to_numpy(float)
+    if not np.all(np.diff(cmd_grid) >= 0):
+        raise SystemExit("inverse is not monotone")
+    frames_dir = pdv.P1 / "data" / "frames"
+    PER_FRAME.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for d in drv.itertuples():
+        df = aggregate.load_frames(frames_dir, d.video_id)
+        if not (df.frame.to_numpy() == np.arange(len(df))).all():
+            raise SystemExit(f"{d.video_id}: parquet rows are not contiguous frames")
+        base = pdv.subject_baseline(d.subject_id, manifest, frames_dir)
+        op_all = blinks.openness(aggregate.ear_column(df, True), base)
+        op = np.asarray(op_all, float)[d.start_frame:d.start_frame + d.n_frames]
+        if len(op) != d.n_frames:
+            raise SystemExit(f"{d.driving_clip_id}: cut runs past the video")
+        n_nan, runs = int(np.isnan(op).sum()), _nan_runs(op)
+        filled = pd.Series(op).interpolate("linear", limit_direction="both").to_numpy()
+        clipped = np.clip(filled, 0.0, 1.0)
+        r = np.interp(clipped, grid, cmd_grid)
+        pd.DataFrame({"frame": np.arange(d.n_frames), "openness": op, "openness_filled": filled,
+                      "openness_clipped": clipped, "commanded_eye_ratio": r}
+                     ).to_csv(PER_FRAME / f"{d.driving_clip_id}.csv", index=False)
+        rows.append({"driving_clip_id": d.driving_clip_id, "class": d.cls,
+                     "perclos80_cut": d.perclos80_cut, "n_frames": d.n_frames,
+                     "nan_frames": n_nan, "nan_runs": runs,
+                     "frac_open_below_0.2": float((filled < 0.2).mean()),
+                     "frac_clipped_low": float((filled < 0).mean()),
+                     "frac_clipped_high": float((filled > 1).mean()),
+                     "openness_median": float(np.median(filled)),
+                     "cmd_min": float(r.min()), "cmd_median": float(np.median(r)),
+                     "cmd_max": float(r.max())})
+    s = pd.DataFrame(rows).sort_values("perclos80_cut")
+    s.to_csv(STAGE_B / "stage_b_targets.csv", index=False)
+    pd.set_option("display.width", 220)
+    print(f"{B_IDENTITY} inverse: openness 0 -> {cmd_grid[0]:.4f}, 0.2 -> "
+          f"{np.interp(0.2, grid, cmd_grid):.4f}, 1 -> {cmd_grid[-1]:.4f}")
+    print(s.round(4).to_string(index=False))
+
+
+def cmd_write_templates() -> None:
+    """[venv] Copy each driver's template; replace c_eyes_lst with [[r, r]] per frame."""
+    import numpy as np  # venv: numpy 1.26, no pandas
+    with open(PILOT / "driving" / "driving_clips.csv", newline="") as f:
+        drv = list(csv.DictReader(f))
+    B_TEMPLATES.mkdir(parents=True, exist_ok=True)
+    for d in drv:
+        cid = d["driving_clip_id"]
+        with open((PILOT / "driving" / d["file"]).with_suffix(".pkl"), "rb") as f:
+            tpl = pickle.load(f)
+        with open(PER_FRAME / f"{cid}.csv", newline="") as f:
+            r = np.array([float(x["commanded_eye_ratio"]) for x in csv.DictReader(f)])
+        if tpl["n_frames"] != len(r) or len(tpl["c_eyes_lst"]) != len(r):
+            raise SystemExit(f"{cid}: template {tpl['n_frames']} vs {len(r)} frames")
+        out = dict(tpl)  # motion and c_lip_lst are the same objects, untouched
+        out["c_eyes_lst"] = [np.array([[v, v]], dtype=np.float32) for v in r]
+        with open(B_TEMPLATES / f"{cid}.pkl", "wb") as f:
+            pickle.dump(out, f)
+        # read back and confirm only c_eyes_lst differs
+        with open(B_TEMPLATES / f"{cid}.pkl", "rb") as f:
+            back = pickle.load(f)
+        same = (back["n_frames"] == tpl["n_frames"] and back["output_fps"] == tpl["output_fps"]
+                and all(np.array_equal(back["c_lip_lst"][i], tpl["c_lip_lst"][i])
+                        for i in range(len(r)))
+                and all(all(np.array_equal(np.asarray(back["motion"][i][k]),
+                                           np.asarray(tpl["motion"][i][k]))
+                            for k in tpl["motion"][i]) for i in range(len(r))))
+        eyes = np.array([e[0, 0] for e in back["c_eyes_lst"]])
+        print(f"  {cid}: {len(r)} frames, motion+lip identical: {same}, "
+              f"eye target max |diff| {np.abs(eyes - r).max():.2e}")
+        if not same:
+            raise SystemExit("template copy altered motion or lip entries")
+
+
 def _plot(curves, out: Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -253,11 +356,12 @@ def _plot(curves, out: Path) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("step", choices=["select", "template", "source-ratios", "ramps",
-                                     "generate", "analyse"])
+                                     "generate", "analyse", "targets", "write-templates"])
     a = ap.parse_args()
     CAL.mkdir(parents=True, exist_ok=True)
     {"select": cmd_select, "template": cmd_template, "source-ratios": cmd_source_ratios,
-     "ramps": cmd_ramps, "generate": cmd_generate, "analyse": cmd_analyse}[a.step]()
+     "ramps": cmd_ramps, "generate": cmd_generate, "analyse": cmd_analyse,
+     "targets": cmd_targets, "write-templates": cmd_write_templates}[a.step]()
     return 0
 
 
