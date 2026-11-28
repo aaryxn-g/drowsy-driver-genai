@@ -13,6 +13,10 @@ Refuses to generate more than the 32 pilot clips.
 only, 8 clips, LP_FLAGS with `--flag-eye-retargeting`, written to pilot/retarget/ with provenance
 ids `p2pilot-lpret-...`. Capped at 8.
 
+`--variant calibrated` is Stage C of the final attempt (tracker row 2026-11-28): syn01 x 8, eye
+retargeting on, driven by the Stage B templates (driver motion and lips unchanged, c_eyes_lst
+replaced by calibrated targets). Written to pilot/calibrated/, ids `p2pilot-lpcal-...`. Capped at 8.
+
 `--variant twopass` is the CONDITIONAL two-pass test (tracker row 2026-11-28; run only if the
 retarget test passes C1 and C2). Pass 1 is the existing pilot clip for the same identity and
 driver; pass 2 feeds it back as the SOURCE video with the same driving clip and
@@ -62,6 +66,11 @@ VARIANTS = {
                  "identities": ["syn01"], "cap": 8,
                  "flags": [f if f != "--no-flag-eye-retargeting" else "--flag-eye-retargeting"
                            for f in LP_FLAGS]},
+    "calibrated": {"prefix": "p2pilot-lpcal", "out": HERE / "pilot" / "calibrated",
+                   "identities": ["syn01"], "cap": 8,
+                   "driving_from": HERE / "pilot" / "calibration" / "stage_b" / "templates",
+                   "flags": [f if f != "--no-flag-eye-retargeting" else "--flag-eye-retargeting"
+                             for f in LP_FLAGS]},
     "twopass": {"prefix": "p2pilot-lp2p", "out": HERE / "pilot" / "twopass",
                 "identities": ["syn01"], "cap": 8, "source_from": "p2pilot-lp",
                 "flags": [f if f != "--no-flag-eye-retargeting" else "--flag-eye-retargeting"
@@ -122,7 +131,8 @@ def main(argv=None) -> int:
         else:
             pass1 = ""
             src_img = IDENT / ident["file"]
-        drv_mp4 = DRIVE / drv["file"]
+        drv_mp4 = (v["driving_from"] / f"{drv['driving_clip_id']}.pkl" if v.get("driving_from")
+                   else DRIVE / drv["file"])
         tmp = a.out / "_lp_tmp" / pid
         shutil.rmtree(tmp, ignore_errors=True)
         t0 = time.time()

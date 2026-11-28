@@ -14,3 +14,5 @@ pilot/calibration/*.log
 pilot/retarget/*.log
 # Stage B per-frame driver openness/targets: per-frame series of real participants
 pilot/calibration/stage_b/per_frame/
+pilot/calibrated/*.log
+pilot/calibrated/_lp_tmp/

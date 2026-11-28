@@ -233,3 +233,83 @@ LivePortrait's code. Two problems remain:
 - The openness-to-ratio mapping is a design decision that would itself need validating.
 - With relative motion, retargeting still drops head pose and mouth, so this would have to be
   combined with the two-pass route (pass 2 driven by the edited template) to meet C3.
+
+# Final attempt: calibrated eye targets (Stages A–C)
+
+Pre-registered in `dbd9e0a` (pre-rewrite `8bd22c1`) before anything was built. The rule: if it
+fails, Phase 2 generation stops and the project pivots, with no further tuning round.
+
+**Verdict: FAILED at Stage C, on C2 (−0.548 against the bar |ρ| < 0.5). C1 passed at 1.000.
+Stage D was not run.**
+
+## Stage A, calibration: passed
+
+The calibration driver was a 9th driver, `34_10` at 60 s (subject 34, not a test subject). Each
+identity got a 600-frame eye ramp from its source ratio down to 0. Spearman between commanded
+ratio and Phase 1 EAR was 0.998 to 1.000, and closure depth 0.90 to 0.97, for all four
+identities. Details: `pilot/calibration/transfer_summary.csv` and `transfer_functions.png`.
+
+## Stage B, targets: written
+
+For each test driver, Phase 1 openness on the exact cut frames went through syn01's isotonic
+inverse into `c_eyes_lst` of a copy of that driver's template. Motion and lip entries are
+unchanged.
+
+- The fraction of frames with openness < 0.2 reproduces `perclos80_cut` for every driver.
+- `drv_08_5` is above its own alert-video open level 54% of the time, so its target is clipped to
+  fully open for half the clip.
+
+Summary: `pilot/calibration/stage_b/stage_b_targets.csv`. The per-frame series and the templates
+are not in the repo, because they are derived from real drivers.
+
+## Stage C: syn01 × the 8 test drivers
+
+| Measure (Spearman vs driver) | Pilot | Retargeting only | **Calibrated** |
+|---|---|---|---|
+| **C1** production PERCLOS80 vs ground truth (≥ 0.8) | 0.452 | 0.595 | **1.000 PASS** |
+| **C2** D3 compression vs driver PERCLOS (\|ρ\| < 0.5) | 0.952 | 0.881 | **−0.548 FAIL** |
+| own-clip PERCLOS80 (not a criterion) | −0.643 | −0.524 | 1.000 |
+| D1 mean openness | 0.619 | 0.190 | 1.000 |
+| D2 openness range | 0.333 | 0.429 | 0.976 |
+| blink rate | 0.378 | 0.214 | 0.988 |
+
+| Driver | Ground truth | Pilot | Retarget | **Calibrated** | D3 | EAR frame corr |
+|---|---|---|---|---|---|---|
+| drv_39_0 | 0.010 | 0.000 | 0.000 | 0.012 | 1.03 | 0.86 |
+| drv_14_10 | 0.030 | 0.015 | 0.003 | 0.034 | 1.00 | 0.92 |
+| drv_08_5 | 0.060 | 0.008 | 0.007 | 0.067 | 0.73 | 0.89 |
+| drv_15_0 | 0.098 | 0.101 | 0.085 | 0.112 | 1.00 | 0.98 |
+| drv_26_5 | 0.180 | 0.077 | 0.081 | 0.198 | 1.00 | 0.79 |
+| drv_33_5 | 0.296 | 0.043 | 0.018 | 0.349 | 1.00 | 0.64 |
+| **drv_50_10** | **0.555** | 0.015 | 0.021 | **0.585** | 0.98 | 0.60 |
+| **drv_13_10** | **0.683** | 0.066 | 0.020 | **0.763** | 0.92 | 0.48 |
+
+**The two drowsiest drivers**, reported individually as pre-registered:
+
+- `drv_50_10` comes out at 0.585 against a ground truth of 0.555, where the pilot gave 0.015.
+- `drv_13_10` comes out at 0.763 against 0.683, where the pilot gave 0.066.
+
+Both now look drowsy (`results/stage_c_contact_sheet.jpg`). Detection is 1.0 on every clip, and
+no clip has a rendering failure.
+
+## Observations (POST-HOC, not pre-registered; they do not change the verdict)
+
+- **D3 is close to 1 for every clip except one.** Seven of the eight values lie between 0.92 and
+  1.03; `drv_08_5` is 0.73, where its target was clipped at fully open. C2's rank correlation is
+  therefore taken over values that barely vary. Its negative sign comes from `drv_08_5`
+  (low PERCLOS, low D3) and `drv_13_10` (high PERCLOS, D3 0.92).
+- **C2 was designed to catch a different failure.** It was meant to detect compression that grows
+  with drowsiness, which is what the pilot (0.952) and the retargeting test (0.881) showed. This
+  attempt removed that failure, and C2 still fails as written. The bar was fixed in advance, and
+  I am not reinterpreting it.
+- **Two residual weaknesses grow with drowsiness:**
+  - Synthetic PERCLOS overshoots on the drowsiest clip (0.763 vs 0.683).
+  - Frame-level EAR correlation falls from 0.86–0.98 on alert drivers to 0.48 on `drv_13_10`.
+- **The head is frozen** (frozen fraction 0.83 to 0.98), as with retargeting alone. That is
+  because each frame is `x_s + Δ_eyes`. These clips carry no head-nod or yawn cues; restoring
+  them was Stage D's purpose.
+- **Throughput:** 191 to 211 s per 60 s clip (102 s for the 15 fps clip). Running two GPUs in
+  parallel was faster than the earlier sequential runs.
+
+Files: `results/stage_c_{clips,summary}.csv`, `stage_c_verdict.json`, `stage_c_scatter.png`,
+`stage_c_contact_sheet.jpg`. Code: `gen/stage_c.py`, `gen/pilot_generate.py --variant calibrated`.
