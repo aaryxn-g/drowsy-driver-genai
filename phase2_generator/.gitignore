@@ -7,3 +7,8 @@ pilot/identities/syn0?_[023].png
 pilot/synthetic/_lp_tmp/
 pilot/synthetic/*.log
 pilot/driving/*.pkl
+pilot/calibration/**/*.pkl
+pilot/calibration/_*/
+pilot/calibration/**/*.log
+pilot/calibration/*.log
+pilot/retarget/*.log

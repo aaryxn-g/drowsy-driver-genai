@@ -1,0 +1,5 @@
+video_id,subject_id,fold,class,part,relpath,size_bytes,rotation_deg,rotation_method,stored_width,stored_height,effective_width,effective_height,fps,duration_s,bitrate_kbps,probe_error
+cal_syn01,cal_syn01,,,,calibration/clips/cal_syn01.mp4,641416,0,none,1024,1024,1024,1024,30.0,20.0,256.0,
+cal_syn02,cal_syn02,,,,calibration/clips/cal_syn02.mp4,904491,0,none,1024,1024,1024,1024,30.0,20.0,361.0,
+cal_syn03,cal_syn03,,,,calibration/clips/cal_syn03.mp4,906002,0,none,1024,1024,1024,1024,30.0,20.0,362.0,
+cal_syn04,cal_syn04,,,,calibration/clips/cal_syn04.mp4,970429,0,none,1024,1024,1024,1024,30.0,20.0,388.0,

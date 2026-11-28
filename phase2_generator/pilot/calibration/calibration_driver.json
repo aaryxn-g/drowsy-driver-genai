@@ -1,0 +1,25 @@
+{
+  "driving_clip_id": "cal_34_10_t60",
+  "video_id": "34_10",
+  "subject_id": "34",
+  "fold": 3,
+  "class": "drowsy",
+  "window_start_s": 60.0,
+  "perclos80_mean": 0.06,
+  "start_frame": 1801,
+  "nudge_tier": 1,
+  "n_frames": 1800,
+  "fps": 30.001647903418892,
+  "excluded_test_subjects": [
+    "08",
+    "13",
+    "14",
+    "15",
+    "26",
+    "33",
+    "39",
+    "50"
+  ],
+  "rule": "pilot_driving.candidates, test subjects excluded, closest to perclos 0.06",
+  "file": "calibration/driving/cal_34_10_t60.mp4"
+}
