@@ -167,3 +167,69 @@ variant and diagnostic), `gate4_per_identity.csv`, `gate4_compression.csv`,
 `gate4_scatter_production.png` (added criterion), `gate4_contact_sheet.jpg`.
 Manifests: `pilot/synthetic_manifest.csv` (Phase 1 shape plus provenance) and
 `pilot/driving_manifest.csv`. Code: `gen/`; tests: `tests/test_pilot_manifest.py`.
+
+---
+
+# Eye-retargeting test (2026-11-28): FAILED both criteria
+
+Pre-registered in `2eff5ae` before any retargeted clip existed. syn01 × the same 8 drivers,
+LivePortrait flags identical to the pilot except `--flag-eye-retargeting`. The results are paired
+with syn01's pilot clips on the same drivers. Files: `pilot/results/retarget_*`.
+
+| | Eye retargeting | Pilot syn01 (paired) | Criterion |
+|---|---|---|---|
+| **C1** production PERCLOS80 Spearman vs ground truth | **0.595** | 0.452 | ≥ 0.8: **fail** |
+| **C2** \|Spearman(D3 compression, driver PERCLOS)\| | **0.881** | 0.952 | < 0.5: **fail** |
+| own-clip PERCLOS80 Spearman (Gate 4 primary policy) | −0.524 | −0.643 (n = 7) | — |
+| D1 mean openness Spearman | 0.190 | 0.619 | — |
+| D2 openness range Spearman | 0.429 | 0.333 | — |
+| blink rate Spearman | 0.214 | 0.378 (n = 7) | — |
+
+The two drowsiest drivers:
+
+| | drv_50_10 | drv_13_10 |
+|---|---|---|
+| Driver PERCLOS80 (ground truth) | 0.555 | 0.683 |
+| Driver mean openness | 0.256 | 0.154 |
+| Synthetic PERCLOS80, pilot → retargeted | 0.015 → 0.021 | 0.066 → 0.020 |
+| Synthetic mean openness, pilot → retargeted | 0.817 → 0.697 | 0.635 → 0.779 |
+| Frame-level EAR correlation, pilot → retargeted | 0.920 → 0.970 | 0.936 → 0.938 |
+
+**The two-pass test was not run.** Its pre-registration (`f077a57`) made it conditional on this
+test passing C1 and C2.
+
+## Why retargeting cannot fix it
+
+Retargeting sets each frame's eye opening from the driver's **absolute eye-close ratio, as
+LivePortrait measures it** (`c_eyes_lst` in the driving template). Compared with Phase 1 openness
+on the same frames (`pilot/results/retarget_lp_eye_ratio_check.csv`):
+
+- Within a clip, LivePortrait's ratio follows the lids: frame correlation 0.44 to 0.92.
+- Across clips, it carries **no drowsiness level**. Its Spearman with driver PERCLOS is **0.05**,
+  against −0.79 for Phase 1's openness. The deep-drowsy `drv_13_10` driver (Phase 1 median
+  openness 0.085) reads a median ratio of 0.375, higher than the fully alert `drv_39_0` at 0.301.
+
+LivePortrait's ratio is an absolute aperture with no per-driver normalisation, so a narrow-eyed
+alert driver and a closing-eyed drowsy one look the same. This is the problem Phase 1 solves with
+per-subject alert-video baselines. Retargeting copies its target faithfully; the target simply
+does not contain the information.
+
+Also as predicted from the code, the head is still in every clip (frozen fraction 0.85 to 0.99;
+see `retarget_contact_sheet.jpg`), and no clip shows rendering failures. Even `drv_15_0` renders
+cleanly, because the driver's lean no longer reaches the output.
+
+## Throughput
+
+337 to 387 s per 60 s clip (209 s for the 15 fps clip), the same as the pilot (329 to 406 s). An
+earlier progress note in the conversation implied retargeting was slower; it was not.
+
+## An option that the library supports as it stands (not built)
+
+LivePortrait accepts a driving **template `.pkl`** in place of a video, and the template carries
+`c_eyes_lst`. One could write a template whose eye targets come from **Phase 1's per-driver
+normalised openness**, mapped onto the source identity's eye-ratio range, with no change to
+LivePortrait's code. Two problems remain:
+
+- The openness-to-ratio mapping is a design decision that would itself need validating.
+- With relative motion, retargeting still drops head pose and mouth, so this would have to be
+  combined with the two-pass route (pass 2 driven by the edited template) to meet C3.

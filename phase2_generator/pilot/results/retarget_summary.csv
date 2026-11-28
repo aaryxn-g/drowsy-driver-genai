@@ -1,0 +1,7 @@
+measure,retarget_spearman,retarget_n,pilot_syn01_spearman,pilot_n
+C1 production PERCLOS80 vs ground truth,0.5952380952380953,8,0.4523809523809524,8
+C2 D3 compression vs driver PERCLOS,0.880952380952381,8,0.9523809523809524,8
+own-clip PERCLOS80 vs ground truth (Gate 4 primary policy),-0.523809523809524,8,-0.642857142857143,7
+D1 mean openness vs driving,0.19047619047619052,8,0.6190476190476191,8
+D2 openness range vs driving,0.4285714285714286,8,0.3333333333333334,8
+blink rate vs driving,0.2142857142857143,8,0.3783937343321348,7

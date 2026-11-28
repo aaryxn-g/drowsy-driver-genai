@@ -112,3 +112,19 @@ def test_tier_two_used_only_when_tier_one_finds_nothing():
     o[600] = 0.9                          # a tier-1 frame 10 s away beats tier 2 here
     o[597:613] = 0.9
     assert pilot_driving.nudge_start(o, 30.0, 300, 60) == (597, 1)  # hold 0.70 accepts the 0.78 around it
+
+
+def test_retarget_variant_differs_from_pilot_only_in_eye_retargeting():
+    v = pilot_generate.VARIANTS
+    pilot, ret = v["pilot"]["flags"], v["retarget"]["flags"]
+    diff = [(a, b) for a, b in zip(pilot, ret) if a != b]
+    assert diff == [("--no-flag-eye-retargeting", "--flag-eye-retargeting")]
+    assert v["retarget"]["cap"] == 8 and v["retarget"]["identities"] == ["syn01"]
+    assert pilot_generate.provenance_id("syn01", "d", v["retarget"]["prefix"]) == "p2pilot-lpret-syn01-d"
+
+
+def test_twopass_variant_uses_pilot_clip_as_source_and_retargets():
+    v = pilot_generate.VARIANTS["twopass"]
+    assert v["source_from"] == pilot_generate.VARIANTS["pilot"]["prefix"]
+    assert v["flags"] == pilot_generate.VARIANTS["retarget"]["flags"]
+    assert v["cap"] == 8 and v["identities"] == ["syn01"]
