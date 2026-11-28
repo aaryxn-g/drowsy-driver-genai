@@ -51,3 +51,20 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# ---------------------------------------------------------------------------
+# REAL PARTICIPANTS' FACES: never committed, in any form.
+# This repo must never carry data derived from real participants' faces: images or contact
+# sheets of UTA-RLDD (or any other dataset's) subjects, driving crops, LivePortrait motion
+# templates (.pkl, which encode a real subject's facial motion), or per-frame landmark/feature
+# tables. UTA-RLDD's terms forbid redistribution, and the repo stays private regardless.
+# Contact sheets for annotation live outside the repo, in ~/aaryan_drowsy_private/.
+# Aggregate statistics and model metrics are fine.
+**/annotation_sheets/
+docs/annotation/
+*.pkl
+**/frames/
+**/driving/*.mp4
+**/driving/segments/
+**/calibration/driving/
+**/templates/*.pkl

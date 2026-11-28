@@ -90,6 +90,12 @@ instead. See `phase0_scoping/data_budget.md`.
 one subgroup, that is a distinct finding from the detector being inaccurate, and it must
 not hide inside an accuracy number.
 
+**Nothing derived from real participants' faces is ever committed, and the repo stays private
+regardless.** That means no participant images or contact sheets, no driving crops, no LivePortrait
+`.pkl` motion templates, and no per-frame landmark tables. Annotation contact sheets live in
+`~/aaryan_drowsy_private/`. Aggregate statistics and metrics are fine. Stage files by explicit path
+and check the staged list before committing. `.gitignore` enforces the common cases but is not the only guard.
+
 **Rotation metadata must be honoured, and never assumed to be.** UTA-RLDD files store sideways
 pixels plus a container flag, and whether `cv2.VideoCapture` acts on it depends on the build.
 A sideways face inverts EAR without raising anything, and if the file is an alert video it
