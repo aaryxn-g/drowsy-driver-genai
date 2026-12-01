@@ -183,3 +183,12 @@ def test_run_appends_and_never_overwrites(tmp_path):
     assert len(both) == 2 * len(first) == 2 * 2 * 2 * 2  # runs x tasks x models x seeds
     assert both.run_id.is_unique
     assert (both.mix_ratio == 0.0).all()
+
+
+def test_no_mouth_feature_set_drops_exactly_the_mouth_columns():
+    full, restricted = detector.FEATURE_SETS["full"], detector.FEATURE_SETS["no_mouth"]
+    assert full == detector.FEATURES
+    assert set(full) - set(restricted) == set(detector.MOUTH_FEATURES)
+    assert [f for f in full if f in restricted] == list(restricted)  # order preserved
+    X = detector.build_features(synthetic_table(), restricted)
+    assert list(X.columns) == list(restricted)

@@ -72,6 +72,15 @@ NORMALISED_BY_RATE_COLUMN = {"n_blinks": "blink_rate_per_min"}
 
 FEATURES = RATE_FEATURES + tuple(f"{c}_per_min" for c in COUNT_FEATURES)
 
+# Phase 4 deviation (tracker 2026-12-01): mouth motion in generated clips does not follow the
+# driver (mar_p95 Spearman -0.07), so on synthetic clips these are noise carrying a label.
+# Baseline and augmented models both use the restricted set, keeping the comparison paired.
+MOUTH_FEATURES = ("mar_mean", "mar_p95", "yawn_frame_fraction")
+FEATURE_SETS = {
+    "full": FEATURES,
+    "no_mouth": tuple(f for f in FEATURES if f not in MOUTH_FEATURES),
+}
+
 # Never model inputs. The selection below is a whitelist, so anything not listed
 # above is already out; this list exists so the reasons are written down and the
 # test can check each one by name.
@@ -106,8 +115,8 @@ if _overlap:  # pragma: no cover - guards edits to the lists above
     raise RuntimeError(f"columns both used and excluded: {sorted(_overlap)}")
 
 
-def build_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Model inputs only, in FEATURES order. NaN stays NaN."""
+def build_features(df: pd.DataFrame, features=FEATURES) -> pd.DataFrame:
+    """Model inputs only, in the order of `features` (default FEATURES). NaN stays NaN."""
     missing = [c for c in RATE_FEATURES + COUNT_FEATURES + ("duration_s",) if c not in df]
     if missing:
         raise KeyError(f"video features table is missing {missing}")
@@ -118,7 +127,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     X = df.loc[:, list(RATE_FEATURES)].astype(float).copy()
     for c in COUNT_FEATURES:
         X[f"{c}_per_min"] = df[c].astype(float) / duration * 60.0
-    return X.loc[:, list(FEATURES)]
+    return X.loc[:, list(features)]
 
 
 # ------------------------------------------------------------------ splits
@@ -195,14 +204,15 @@ def select_task(df: pd.DataFrame, task: str) -> pd.DataFrame:
     return df[df["class"].isin(keep)].reset_index(drop=True)
 
 
-def cross_validate(df: pd.DataFrame, task: str, model_name: str, seed: int) -> tuple[pd.DataFrame, float]:
+def cross_validate(df: pd.DataFrame, task: str, model_name: str, seed: int,
+                   features=FEATURES) -> tuple[pd.DataFrame, float]:
     """Leave-one-fold-out. Returns one out-of-fold prediction per video, and
     classifier latency in ms per video (features to label, extraction excluded)."""
     assert_subject_level_folds(df)
     data = select_task(df, task)
     labels = CLASSES[task]
     y = data["class"].map({c: i for i, c in enumerate(labels)}).to_numpy()
-    X = build_features(data)
+    X = build_features(data, features)
     pred = np.full(len(data), -1)
     proba = np.full((len(data), len(labels)), np.nan)
     elapsed, n_pred = 0.0, 0
@@ -560,7 +570,9 @@ def choose_window(table: pd.DataFrame, tolerance: float = WINDOW_TOLERANCE) -> p
 
 def run_windows(window_paths, annotations_path=DEFAULT_ANNOTATIONS,
                 results_dir=DEFAULT_RESULTS, seeds=(0, 1, 2, 3, 4), n_boot=2000,
-                tasks=("3class", "binary"), models=MODELS, log=True) -> pd.DataFrame:
+                tasks=("3class", "binary"), models=MODELS, log=True,
+                feature_set="full") -> pd.DataFrame:
+    features = FEATURE_SETS[feature_set]
     batch_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
     commit = _git_commit()
     results_dir = Path(results_dir)
@@ -575,7 +587,7 @@ def run_windows(window_paths, annotations_path=DEFAULT_ANNOTATIONS,
             for model_name in models:
                 per_seed, win_preds, votes = [], [], []
                 for seed in seeds:
-                    pred, latency = cross_validate(df, task, model_name, seed)
+                    pred, latency = cross_validate(df, task, model_name, seed, features)
                     vote = video_vote(pred, labels)
                     wm = compute_metrics(pred["class"], pred["pred"], labels)
                     vm = compute_metrics(vote["class"], vote["pred"], labels)
@@ -590,7 +602,7 @@ def run_windows(window_paths, annotations_path=DEFAULT_ANNOTATIONS,
                         "model": model_name, "seed": seed, "mix_ratio": 0.0,
                         "window_s": window_s, "stride_s": stride_s, "n_windows": len(pred),
                         "n_videos": len(vote), "n_subjects": vote.subject_id.nunique(),
-                        "features": ";".join(FEATURES),
+                        "features": ";".join(features),
                         "subgroup_metadata_version": sub.metadata_version,
                         "window_accuracy": wm["accuracy"], "window_macro_f1": wm["macro_f1"],
                         "window_macro_f1_ci_lo": wci["macro_f1_ci"][0],
@@ -688,11 +700,13 @@ def main(argv=None) -> int:
                    help="window-level mode: one or more window_features_*.csv tables; "
                         "several make a window-length sweep")
     p.add_argument("--no-log", action="store_true", help="print only, append nothing")
+    p.add_argument("--feature-set", choices=list(FEATURE_SETS), default="full",
+                   help="window mode only; 'no_mouth' is the Phase 4 set (tracker 2026-12-01)")
     a = p.parse_args(argv)
     try:
         if a.windows:
             run_windows(a.windows, a.annotations, a.results_dir, tuple(a.seeds), a.n_boot,
-                        log=not a.no_log)
+                        log=not a.no_log, feature_set=a.feature_set)
         else:
             run(a.features, a.annotations, a.results_dir, tuple(a.seeds), a.n_boot,
                 log=not a.no_log)

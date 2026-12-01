@@ -145,6 +145,7 @@ beforehand: max-min macro F1 gap 11.1 points on skin tone, 9.6 on age, all CIs w
 On ITA-reliable subjects only the skin-tone gap is 6.5. ITA is independent of video quality
 and tracking, but its exposure confound cannot be tested yet. Writeup: `phase1_baseline/subgroup_audit.md`.
 Phase 4 primary endpoint is fixed: the paired change in skin-tone gap (tracker, 2026-11-28).
+Phase 4 feature set restricted 2026-12-01 (deviation row): mouth features dropped from baseline and augmented models. Restricted baseline: 62.1% 3-class video accuracy (vs 62.9), but skin-tone gap 14.3 (vs 11.1), best group Dark (was Light), worst Medium; ITA-reliable gap 16.3 (vs 6.5). Phase 4 pairs against the restricted baseline (`detector --feature-set no_mouth`).
 Annotator 2 / κ and the ITA spot-check are still outstanding.
 
 Phase 2 Stage D (2026-12-01, two-pass): PASSED C1-C4, narrowly (drowsiest |err| 0.144 vs 0.15). Head unfrozen; but overshoot grows on drowsy clips (worst 0.189), faces ~30% blurrier, and mouth does not follow the driver (yawn cue unvalidated).
