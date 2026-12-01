@@ -1,0 +1,9 @@
+video_id,subject_id,fold,class,part,relpath,size_bytes,rotation_deg,rotation_method,stored_width,stored_height,effective_width,effective_height,fps,duration_s,bitrate_kbps,probe_error,is_synthetic,provenance_id
+drv_47_0_t180,drv_47_0_t180,4,alert,,confirm/driving/drv_47_0_t180.mp4,22400762,0,none,512,512,512,512,29.9824209981005,60.00182574028873,2986.0,,False,uta-rldd-47_0-f5397
+drv_28_0_t510,drv_28_0_t510,3,alert,,confirm/driving/drv_28_0_t510.mp4,14240105,0,none,512,512,512,512,29.987215998987406,59.992231358214376,1898.0,,False,uta-rldd-28_0-f15287
+drv_01_0_t210,drv_01_0_t210,1,alert,,confirm/driving/drv_01_0_t210.mp4,16234940,0,none,512,512,512,512,29.97053400067738,59.99225772751872,2164.0,,False,uta-rldd-01_0-f6294
+drv_24_5_t120,drv_24_5_t120,2,low_vigilant,,confirm/driving/drv_24_5_t120.mp4,23332107,0,none,512,512,512,512,14.97992,60.01367163509551,3110.0,,False,uta-rldd-24_5-f1794
+drv_59_5_t510,drv_59_5_t510,5,low_vigilant,,confirm/driving/drv_59_5_t510.mp4,26563402,0,none,512,512,512,512,30.026274999054856,60.01410431552772,3540.0,,False,uta-rldd-59_5-f15291
+drv_32_10_1_t270,drv_32_10_1_t270,3,drowsy,,confirm/driving/drv_32_10_1_t270.mp4,10766609,0,none,512,512,512,512,20.689376,59.9824760302099,1435.0,,False,uta-rldd-32_10_1-f5586
+drv_56_10_t450,drv_56_10_t450,5,drowsy,,confirm/driving/drv_56_10_t450.mp4,14072981,0,none,512,512,512,512,29.970475006820454,59.99237581622663,1876.0,,False,uta-rldd-56_10-f13588
+drv_42_10_t450,drv_42_10_t450,4,drowsy,,confirm/driving/drv_42_10_t450.mp4,4660945,0,none,512,512,512,512,30.010793999268202,60.01174111034571,621.0,,False,uta-rldd-42_10-f13369

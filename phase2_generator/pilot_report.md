@@ -313,3 +313,67 @@ no clip has a rendering failure.
 
 Files: `results/stage_c_{clips,summary}.csv`, `stage_c_verdict.json`, `stage_c_scatter.png`,
 `stage_c_contact_sheet.jpg`. Code: `gen/stage_c.py`, `gen/pilot_generate.py --variant calibrated`.
+
+
+# Confirmation run: fresh identities and drivers
+
+Pre-registered in `7473a6b` before any driver was chosen; drivers fixed in `4e6b50f` before
+generation. **Verdict: PASS.** syn02 and syn03 each pass C1–C3, which is the governing rule; the
+pooled 16 clips also pass. Per the pre-registration, Stage D runs next, unchanged.
+
+**How to read this pass.** The final attempt had said there would be no further round, and C2
+and C3 were written after Stage C was seen; Stage C scored under them passes too. So this shows
+the unchanged Stage C generator replicates on two new identities and eight new drivers. It is not
+an independent pre-registered success, and Stage C stays recorded as failed under its own rule.
+
+## Selection
+
+Existing rule, with the 8 Stage C subjects and calibration subject 34 excluded at subject level.
+The pool was 2,587 windows from 50 subjects. The blind exclusion (openness above the alert
+baseline on > 25% of the cut) skipped 2 candidates during selection; pool-wide, before nudging,
+it would flag 483 windows. A further 9 candidates had no valid open-eye start, 8 of them at the
+0.75 target. The deepest-drowsy minutes therefore cannot be drivers: LivePortrait needs an open
+first frame. The drowsiest admitted driver is 0.713, with a tier-2 start.
+
+## Criteria
+
+| | syn02 | syn03 | pooled | bar |
+|---|---|---|---|---|
+| C1 Spearman PERCLOS80 | 1.000 | 1.000 | 0.994 | ≥ 0.8 |
+| C2 median \|err\| | 0.018 | 0.012 | 0.015 | ≤ 0.10 |
+| C2 drowsiest max \|err\| | 0.060 | 0.027 | 0.060 | ≤ 0.15 |
+| C3 median D3 | 0.984 | 0.987 | 0.986 | 0.80–1.25 |
+| C3 drowsiest min D3 | 0.844 | 0.843 | 0.843 | ≥ 0.70 |
+| **verdict** | **PASS** | **PASS** | PASS | both identities |
+
+No identity dependence: the two identities agree to within 0.03 on every per-clip PERCLOS.
+
+| Driver | Ground truth | syn02 | syn03 | D3 syn02 / syn03 | EAR frame corr syn02 / syn03 |
+|---|---|---|---|---|---|
+| drv_47_0 | 0.010 | 0.014 | 0.012 | 1.35 / 1.16 | 0.94 / 0.95 |
+| drv_28_0 | 0.030 | 0.041 | 0.038 | 1.03 / 1.00 | 0.97 / 0.97 |
+| drv_01_0 | 0.060 | 0.075 | 0.071 | 0.99 / 0.99 | 0.96 / 0.97 |
+| drv_24_5 | 0.100 | 0.116 | 0.112 | 0.99 / 0.99 | 0.97 / 0.99 |
+| drv_59_5 | 0.180 | 0.201 | 0.195 | 0.98 / 1.00 | 0.97 / 0.98 |
+| drv_32_10_1 | 0.293 | 0.350 | 0.295 | 0.81 / 0.81 | 0.93 / 0.93 |
+| **drv_56_10** | **0.471** | 0.492 | 0.488 | 0.84 / 0.84 | 0.66 / 0.67 |
+| **drv_42_10** | **0.713** | 0.773 | 0.740 | 0.85 / 0.95 | 0.70 / 0.74 |
+
+## What the criteria do not show
+
+- **The old C2 would fail harder here.** ρ(D3, driver PERCLOS) is −0.91 (syn02) and −0.81
+  (syn03), against −0.55 in Stage C. D3 sits at about 0.99 on alert and low-vigilant drivers and
+  drops to 0.81–0.95 on drowsy ones. That is a real, mild amplitude compression that grows with
+  drowsiness, so the Stage C post-hoc note that the old C2 was rank noise over constant values
+  is weakened. The new C3 passes it because the drop stays above 0.70.
+- **One-directional bias.** Synthetic PERCLOS is above ground truth on 16 of 16 clips, by
+  +0.019 on average and up to +0.06 on the drowsiest. It is small, but it is systematic.
+- **Timing degrades on the drowsiest.** Frame EAR correlation is 0.93–0.99 up to drv_32_10_1, and
+  0.66–0.74 on the two drowsiest. That is better than Stage C's 0.48, but on different drivers.
+- **No head or mouth cues.** The frozen fraction is 0.80–0.99, as in Stage C, which is Stage D's
+  job. The contact sheet (`results/confirm_contact_sheet.jpg`) shows sustained closures on the
+  drowsy drivers, no artefacts, and a still head.
+- **Throughput:** 99–245 s per clip on one V100.
+
+Files: `results/confirm_clips.csv`, `confirm_verdict.json`, `confirm_contact_sheet.jpg`,
+`pilot/confirm/{driving_clips,targets}.csv`, `selection.json`. Code: `gen/confirm.py`.
