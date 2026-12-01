@@ -1,0 +1,39 @@
+{
+  "fitted": true,
+  "pre_registration": "58fd932",
+  "n_positive": 2,
+  "n_negative": 23,
+  "positives": [
+    "drv_15_0_t120",
+    "drv_04_5_t270"
+  ],
+  "rule": "reject if ANY threshold is crossed (or feature NaN)",
+  "yaw_off_deg": 20.0,
+  "pitch_down_deg": 15.0,
+  "ref_frames": 30,
+  "thresholds": {
+    "yaw_off_frac": {
+      "threshold": 0.24444444444444444,
+      "direction": 1,
+      "nearest_negative": 0.08055555555555556,
+      "positive_value": 0.4083333333333333,
+      "margin_abs": 0.1638888888888889,
+      "margin_rel_to_negative_range": 2.0344827586206895,
+      "catches": [
+        "drv_15_0_t120"
+      ]
+    },
+    "pitch_down_frac": {
+      "threshold": 0.028333333333333335,
+      "direction": 1,
+      "nearest_negative": 0.017777777777777778,
+      "positive_value": 0.03888888888888889,
+      "margin_abs": 0.010555555555555556,
+      "margin_rel_to_negative_range": 0.59375,
+      "catches": [
+        "drv_04_5_t270"
+      ]
+    }
+  },
+  "caveat": "fitted on 2 positives and 23 negatives: a coarse screen, not a validated classifier"
+}
