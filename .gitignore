@@ -68,3 +68,4 @@ docs/annotation/
 **/driving/segments/
 **/calibration/driving/
 **/templates/*.pkl
+**/per_frame/

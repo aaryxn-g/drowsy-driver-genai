@@ -151,10 +151,10 @@ def ear_compare(syn_id: str, drv_id: str) -> dict:
             "closure_depth_ratio": span(b) / span(a)}
 
 
-def diagnostics(df: pd.DataFrame, syn_manifest: Path) -> pd.DataFrame:
-    """Per-clip D1-D4 inputs. See module docstring."""
+def diagnostics(df: pd.DataFrame, syn_manifest: Path, drivers: Path | None = None) -> pd.DataFrame:
+    """Per-clip D1-D4 inputs. See module docstring. `drivers` defaults to the 8 pilot drivers."""
     p1man = pd.read_csv(P1 / "data" / "manifest.csv", dtype=str)
-    drv = pd.read_csv(PILOT / "driving" / "driving_clips.csv", dtype={"subject_id": str})
+    drv = pd.read_csv(drivers or PILOT / "driving" / "driving_clips.csv", dtype={"subject_id": str})
     sm = pd.read_csv(syn_manifest, dtype=str)
     pooled = sm.assign(subject_id=sm.identity_id, **{"class": ""})
     id_base, problems = p1agg.build_baselines(pooled, FRAMES, use_corrected=True)
