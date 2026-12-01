@@ -1,0 +1,126 @@
+{
+  "excluded_subjects": [
+    "01",
+    "08",
+    "13",
+    "14",
+    "15",
+    "24",
+    "26",
+    "28",
+    "32",
+    "33",
+    "34",
+    "39",
+    "42",
+    "47",
+    "50",
+    "56",
+    "59"
+  ],
+  "pool_windows": 2129,
+  "pool_subjects": 42,
+  "skipped_open_above_baseline": 1,
+  "skipped_no_nudge": 13,
+  "skipped": [
+    {
+      "role": "test",
+      "target": 0.1,
+      "video_id": "22_10",
+      "window_start_s": 240.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.3,
+      "video_id": "46_10",
+      "window_start_s": 180.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.3,
+      "video_id": "53_10",
+      "window_start_s": 270.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.5,
+      "video_id": "38_10",
+      "window_start_s": 90.0,
+      "reason": "open above baseline",
+      "frac_above": 0.2818232351306281
+    },
+    {
+      "role": "test",
+      "target": 0.5,
+      "video_id": "25_10",
+      "window_start_s": 60.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.5,
+      "video_id": "03_5",
+      "window_start_s": 420.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.75,
+      "video_id": "25_5",
+      "window_start_s": 30.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.75,
+      "video_id": "53_10",
+      "window_start_s": 420.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.75,
+      "video_id": "25_10",
+      "window_start_s": 0.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.75,
+      "video_id": "03_10",
+      "window_start_s": 480.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.75,
+      "video_id": "04_5",
+      "window_start_s": 480.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.75,
+      "video_id": "03_10",
+      "window_start_s": 150.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.75,
+      "video_id": "46_10",
+      "window_start_s": 240.0,
+      "reason": "no nudge"
+    },
+    {
+      "role": "test",
+      "target": 0.75,
+      "video_id": "53_10",
+      "window_start_s": 480.0,
+      "reason": "no nudge"
+    }
+  ]
+}
