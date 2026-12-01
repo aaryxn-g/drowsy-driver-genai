@@ -17,6 +17,13 @@ Subcommands (env in brackets):
   select [drowsy] | pass1 [venv] | targets [drowsy] | write-templates [venv] |
   pass2 [venv] | evaluate [drowsy]
 pass1 / pass2 take --shard i/n to split clips across GPUs.
+
+--batch qc2 = the RE-PILOT (tracker row 2026-12-01, commit 58fd932), same generator, plus:
+  FIX 1  driver head-pose screen (gen.head_screen, rule committed in 038f577) on every candidate
+  FIX 2  a test clip with synthetic detection_rate < 0.90 is REJECTED; an identity whose baseline
+         clip has detection < 0.90 has all its test clips rejected
+  FIX 3  for targets >= 0.30, a candidate is admissible only if its cut has perclos80_cut >= 0.30
+  every subject of the first QC pilot is also excluded. The batch must be given on EVERY step.
 """
 from __future__ import annotations
 
@@ -54,6 +61,19 @@ STOP_BIN, STOP_RATE = "[0.30, 1]", 0.25
 OPEN_ABOVE_BASELINE_MAX = 0.25
 PREFIX1, PREFIX2 = "p3qc-lp1", "p3qc-lp2"
 CAP = len(IDENTITIES) * 9
+DETECTION_FLOOR, DROWSY_CUT = 0.90, 0.30
+BATCH = "qc"
+FIXES = False
+
+
+def _configure(batch: str) -> None:
+    """qc = the first pilot (unchanged behaviour); qc2 = the re-pilot with FIX 1-3."""
+    global QC, DRV_DIR, PER_FRAME, TPL_DIR, PASS1, PASS2, PREFIX1, PREFIX2, BATCH, FIXES
+    BATCH, FIXES = batch, batch == "qc2"
+    QC = PILOT / batch
+    DRV_DIR, PER_FRAME, TPL_DIR = QC / "driving", QC / "per_frame", QC / "templates"
+    PASS1, PASS2 = QC / "pass1", QC / "pass2"
+    PREFIX1, PREFIX2 = ("p3qc-lp1", "p3qc-lp2") if batch == "qc" else ("p3qc2-lp1", "p3qc2-lp2")
 
 
 def _drivers() -> list[dict]:
@@ -87,6 +107,12 @@ def cmd_select() -> None:
     used = set(pd.read_csv(PILOT / "driving" / "driving_clips.csv", dtype={"subject_id": str}).subject_id)
     used |= set(pd.read_csv(PILOT / "confirm" / "driving_clips.csv", dtype={"subject_id": str}).subject_id)
     used.add(json.loads((CAL / "calibration_driver.json").read_text())["subject_id"])
+    if FIXES:
+        from . import head_screen as hs
+        rule = json.loads(hs.RULE.read_text())
+        if not rule.get("fitted"):
+            raise SystemExit("head-pose screen not fitted: STOP per pre-registration")
+        used |= set(pd.read_csv(PILOT / "qc" / "driving_clips.csv", dtype={"subject_id": str}).subject_id)
     pool = pdv.candidates(windows, vf)
     pool = pool[~pool.subject_id.isin(used)].reset_index(drop=True)
 
@@ -124,7 +150,30 @@ def cmd_select() -> None:
                                 "window_start_s": float(w.window_start_s),
                                 "reason": "open above baseline", "frac_above": fa})
                 continue
-            return (w, df, op, fps, n, start, tier, fa, target, role)
+            hp = {}
+            if FIXES:
+                seg = df.iloc[start:start + n]
+                hp = hs.cut_features(seg)
+                hit = hs.screened(hp, rule)
+                if hit:
+                    skipped.append({"role": role, "target": target, "video_id": w.video_id,
+                                    "window_start_s": float(w.window_start_s),
+                                    "reason": "head-pose screen", "screened_by": hit, **hp})
+                    continue
+                if role == "test" and target >= DROWSY_CUT:
+                    cut = aggregate.summarise_frames(seg.reset_index(drop=True), bases[w.subject_id],
+                                                     fps, use_corrected=True)[0]["perclos80_mean"]
+                    if not cut >= DROWSY_CUT:
+                        skipped.append({"role": role, "target": target, "video_id": w.video_id,
+                                        "window_start_s": float(w.window_start_s),
+                                        "reason": "cut below 0.30", "perclos80_cut": float(cut)})
+                        continue
+            return (w, df, op, fps, n, start, tier, fa, target, role, hp)
+        if FIXES and role == "test" and target >= DROWSY_CUT:
+            (QC / "selection_stop.json").write_text(json.dumps(
+                {"STOP": True, "target": target, "reason": "pool cannot supply a screened driver with cut >= 0.30",
+                 "skipped": skipped}, indent=2, default=float))
+            raise SystemExit(f"STOP (FIX 3): no screened driver with cut >= 0.30 for target {target}")
         raise SystemExit(f"no admissible window for {role} target {target}")
 
     skipped, taken, picks = [], set(used), []
@@ -139,7 +188,7 @@ def cmd_select() -> None:
 
     DRV_DIR.mkdir(parents=True, exist_ok=True)
     rows = []
-    for w, df, op, fps, n, start, tier, fa, t, role in [base] + picks:
+    for w, df, op, fps, n, start, tier, fa, t, role, hp in [base] + picks:
         m = manifest[manifest.video_id == w.video_id].iloc[0]
         seg = df.iloc[start:start + n].reset_index(drop=True)
         summary, _ = aggregate.summarise_frames(seg, bases[w.subject_id], fps, use_corrected=True)
@@ -157,17 +206,21 @@ def cmd_select() -> None:
                      "blink_rate_cut": float(summary["blink_rate_per_min"]),
                      "detection_rate_cut": float(summary["detection_rate"]),
                      **vinfo, "crop_x0": box[0], "crop_y0": box[1], "crop_side": box[2],
-                     "file": f"{clip_id}.mp4"})
+                     "file": f"{clip_id}.mp4", **{f"screen_{k}": v for k, v in hp.items()}})
         r = rows[-1]
         print(f"  {role:8s} {clip_id}: {r['class']}, target {t}, cut {r['perclos80_cut']:.3f}, "
               f"above-baseline {fa:.2f}, tier {tier}")
     pd.DataFrame(rows).to_csv(QC / "driving_clips.csv", index=False)
-    rec = {"excluded_subjects": sorted(used), "pool_windows": int(len(pool)),
+    if FIXES and sum(r["perclos80_cut"] >= DROWSY_CUT for r in rows if r["role"] == "test") < 3:
+        raise SystemExit("FIX 3 violated: fewer than 3 test drivers with cut >= 0.30")
+    rec = {"batch": BATCH, "excluded_subjects": sorted(used), "pool_windows": int(len(pool)),
            "pool_subjects": int(pool.subject_id.nunique()),
            "skipped_open_above_baseline": sum(s["reason"] == "open above baseline" for s in skipped),
            "skipped_no_nudge": sum(s["reason"] == "no nudge" for s in skipped),
+           "skipped_head_pose_screen": sum(s["reason"] == "head-pose screen" for s in skipped),
+           "skipped_cut_below_0.30": sum(s["reason"] == "cut below 0.30" for s in skipped),
            "skipped": skipped}
-    (QC / "selection.json").write_text(json.dumps(rec, indent=2))
+    (QC / "selection.json").write_text(json.dumps(rec, indent=2, default=float))
     print(json.dumps({k: v for k, v in rec.items() if k != "skipped"}, indent=2))
 
 
@@ -337,27 +390,27 @@ def cmd_evaluate() -> None:
         path = jp.with_suffix(".mp4")
         probe = pm.p1manifest.probe_columns(path)
         probe["size_bytes"] = path.stat().st_size
-        rows.append(pm.synthetic_row(prov, f"qc/pass2/{path.name}", probe) | {"role": prov["driving_role"]})
+        rows.append(pm.synthetic_row(prov, f"{BATCH}/pass2/{path.name}", probe) | {"role": prov["driving_role"]})
     m = pd.DataFrame(rows)
     pm.check_manifest(m[pm.PHASE1_COLUMNS + pm.PROVENANCE_COLUMNS])
     m.drop(columns="role").to_csv(QC / "qc_manifest.csv", index=False)
     drv = pd.read_csv(QC / "driving_clips.csv", dtype={"subject_id": str})
     missing = len(IDENTITIES) * len(drv) - len(m)
     g4.run_p1(["src.extract", "--manifest", str(QC / "qc_manifest.csv"), "--root", str(PILOT),
-               "--out", str(g4.FRAMES)], RES / "qc_extract.log")
+               "--out", str(g4.FRAMES)], RES / f"{BATCH}_extract.log")
 
     # PRE-REGISTERED baseline: subject = identity; only the baseline-driver clip is 'alert'
     b = m[pm.PHASE1_COLUMNS + pm.PROVENANCE_COLUMNS].copy()
     b["subject_id"] = b.identity_id
     b["class"] = np.where(m.role == "baseline", "alert", "")
-    bpath = RES / "qc_manifest_baselineclip.csv"
+    bpath = RES / f"{BATCH}_manifest_baselineclip.csv"
     b.to_csv(bpath, index=False)
-    B = g4.aggregate(bpath, "qc_baselineclip")
+    B = g4.aggregate(bpath, f"{BATCH}_baselineclip")
     # sensitivity only: pooled over each identity's test clips
     pooled = m[m.role == "test"][pm.PHASE1_COLUMNS + pm.PROVENANCE_COLUMNS]
-    ppath = RES / "qc_manifest_test.csv"
+    ppath = RES / f"{BATCH}_manifest_test.csv"
     pooled.to_csv(ppath, index=False)
-    Pp = g4.aggregate(g4.pooled_identity(ppath, RES / "qc_manifest_pooled.csv"), "qc_pooled")
+    Pp = g4.aggregate(g4.pooled_identity(ppath, RES / f"{BATCH}_manifest_pooled.csv"), f"{BATCH}_pooled")
 
     df = (m[["video_id", "identity_id", "driving_clip_id", "relpath", "role"]]
           .merge(B[["video_id", "perclos80_mean", "baseline_source", "detection_rate",
@@ -370,9 +423,17 @@ def cmd_evaluate() -> None:
     df["err"] = df.perclos80_P - df.perclos80_cut
     df["abs_err"] = df.err.abs()
     df["rejected"] = ~(df.abs_err <= GATE)        # NaN (unmeasurable) counts as rejected
+    df["cause"] = np.where(df.abs_err.isna(), "unmeasurable", np.where(df.rejected, "perclos", ""))
+    if FIXES:  # FIX 2: coverage floor, and an identity's baseline clip must itself be measurable
+        low = ~(df.detection_rate >= DETECTION_FLOOR)
+        df["cause"] = np.where(low, np.where(df.cause == "", "detection", df.cause + "+detection"), df.cause)
+        bad_base = set(df[(df.role == "baseline") & low].identity_id)
+        nb = df.identity_id.isin(bad_base) & (df.role == "test")
+        df["cause"] = np.where(nb, np.where(df.cause == "", "no baseline", df.cause + "+no baseline"), df.cause)
+        df["rejected"] = df.rejected | low | nb
     df["abs_err_pooled"] = (df.perclos80_pooled - df.perclos80_cut).abs()
     df["bin"] = pd.cut(df.perclos80_cut, BINS, right=False, labels=BIN_LABELS).astype(str)
-    df.to_csv(RES / "qc_clips.csv", index=False)
+    df.to_csv(RES / f"{BATCH}_clips.csv", index=False)
 
     t = df[df.role == "test"]
     by_bin = (t.groupby("bin").agg(n=("rejected", "size"), rejected=("rejected", "sum"))
@@ -385,15 +446,17 @@ def cmd_evaluate() -> None:
          "overall_rejection": float(t.rejected.mean()),
          "by_bin": by_bin.reset_index().to_dict("records"),
          "by_identity": {k: {"n": int(r["size"]), "rejected": int(r["sum"])} for k, r in by_id.iterrows()},
+         "by_cause": t[t.rejected].cause.value_counts().to_dict(),
+         "baseline_detection": df[df.role == "baseline"].set_index("identity_id").detection_rate.to_dict(),
          "stop_bin": STOP_BIN, "stop_bin_rate": stop_rate,
          "STOP": bool(not stop_rate <= STOP_RATE),
          "sensitivity_pooled_baseline_rejection": float((~(t.abs_err_pooled <= GATE)).mean())}
-    (RES / "qc_verdict.json").write_text(json.dumps(v, indent=2, default=float))
-    g4.contact_sheet(df.sort_values(["identity_id", "perclos80_cut"]), RES / "qc_contact_sheet.jpg")
+    (RES / f"{BATCH}_verdict.json").write_text(json.dumps(v, indent=2, default=float))
+    g4.contact_sheet(df.sort_values(["identity_id", "perclos80_cut"]), RES / f"{BATCH}_contact_sheet.jpg")
     pd.set_option("display.width", 240)
     print(df.sort_values(["identity_id", "perclos80_cut"])[
         ["identity_id", "driving_clip_id", "role", "perclos80_cut", "perclos80_P", "err",
-         "rejected", "perclos80_pooled", "detection_rate", "pitch_std", "sharpness"]
+         "rejected", "cause", "perclos80_pooled", "detection_rate", "pitch_std", "sharpness"]
     ].round(3).to_string(index=False))
     print(json.dumps(v, indent=2, default=float))
 
@@ -403,7 +466,9 @@ def main() -> int:
     ap.add_argument("step", choices=["select", "pass1", "targets", "write-templates", "pass2",
                                      "evaluate"])
     ap.add_argument("--shard", default=None, help="i/n: this process takes pairs i, i+n, ...")
+    ap.add_argument("--batch", choices=["qc", "qc2"], default="qc")
     a = ap.parse_args()
+    _configure(a.batch)
     QC.mkdir(parents=True, exist_ok=True)
     if a.step == "pass1":
         cmd_pass1(a.shard)
