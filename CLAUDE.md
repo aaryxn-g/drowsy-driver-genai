@@ -147,6 +147,7 @@ and tracking, but its exposure confound cannot be tested yet. Writeup: `phase1_b
 Phase 4 primary endpoint is fixed: the paired change in skin-tone gap (tracker, 2026-11-28).
 Annotator 2 / κ and the ITA spot-check are still outstanding.
 
+Phase 2 Stage D (2026-12-01, two-pass): PASSED C1-C4, narrowly (drowsiest |err| 0.144 vs 0.15). Head unfrozen; but overshoot grows on drowsy clips (worst 0.189), faces ~30% blurrier, and mouth does not follow the driver (yawn cue unvalidated).
 Phase 2 confirmation run (2026-12-01, criteria rewritten after Stage C, so a replication, not an independent success): PASSED for syn02 and syn03 on 8 new drivers (C1 1.000, median |PERCLOS err| <= 0.018, median D3 ~0.985). D3 still drops to ~0.81-0.95 on drowsy drivers and PERCLOS overshoots on 16/16 clips; head frozen. Stage D is next, unchanged.
 Phase 2 final attempt (2026-11-28): Stage C FAILED on C2 (C1 1.000 passed, C2 −0.548 vs |ρ|<0.5); Stage D not run; generation stops pending the pivot decision. See the report. Earlier: Gate 4 FAILED. LivePortrait transfers eyelid movement but not sustained
 closure, so drowsy drivers become alert-looking synthetic clips. Do not scale up generation. Never score

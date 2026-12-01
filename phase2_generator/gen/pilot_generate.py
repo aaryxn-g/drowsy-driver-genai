@@ -17,6 +17,10 @@ ids `p2pilot-lpret-...`. Capped at 8.
 retargeting on, driven by the Stage B templates (driver motion and lips unchanged, c_eyes_lst
 replaced by calibrated targets). Written to pilot/calibrated/, ids `p2pilot-lpcal-...`. Capped at 8.
 
+`--variant stage_d` is Stage D of the final attempt (tracker rows 2026-11-28 and 2026-12-01):
+syn01 x 8, pass 1 = the pilot clip as SOURCE VIDEO, pass 2 driven by the Stage B calibrated
+template, flags as Stage C. Written to pilot/stage_d/, ids `p2pilot-lpD-...`. Capped at 8.
+
 `--variant twopass` is the CONDITIONAL two-pass test (tracker row 2026-11-28; run only if the
 retarget test passes C1 and C2). Pass 1 is the existing pilot clip for the same identity and
 driver; pass 2 feeds it back as the SOURCE video with the same driving clip and
@@ -71,6 +75,11 @@ VARIANTS = {
                    "driving_from": HERE / "pilot" / "calibration" / "stage_b" / "templates",
                    "flags": [f if f != "--no-flag-eye-retargeting" else "--flag-eye-retargeting"
                              for f in LP_FLAGS]},
+    "stage_d": {"prefix": "p2pilot-lpD", "out": HERE / "pilot" / "stage_d",
+                "identities": ["syn01"], "cap": 8, "source_from": "p2pilot-lp",
+                "driving_from": HERE / "pilot" / "calibration" / "stage_b" / "templates",
+                "flags": [f if f != "--no-flag-eye-retargeting" else "--flag-eye-retargeting"
+                          for f in LP_FLAGS]},
     "twopass": {"prefix": "p2pilot-lp2p", "out": HERE / "pilot" / "twopass",
                 "identities": ["syn01"], "cap": 8, "source_from": "p2pilot-lp",
                 "flags": [f if f != "--no-flag-eye-retargeting" else "--flag-eye-retargeting"

@@ -1,0 +1,50 @@
+{
+  "n_clips": 8,
+  "drowsiest": [
+    "drv_13_10_t30",
+    "drv_50_10_t480"
+  ],
+  "C1_spearman": 1.0,
+  "C1_pass": true,
+  "C2_median_abs_err": 0.020833333333333332,
+  "C2_drowsiest_max_abs_err": 0.14411743136905697,
+  "C2_pass": true,
+  "C3_median_d3": 1.0022691573296287,
+  "C3_drowsiest_min_d3": 0.7951726521082932,
+  "C3_pass": true,
+  "PASS": true,
+  "C4": {
+    "pitch_std": {
+      "sd_ratio_vs_pilot": 1.5313280960579754,
+      "median_clip_ratio_vs_pilot": 1.1769191996745048,
+      "spearman_vs_driving": 0.6190476190476191,
+      "pilot_spearman_vs_driving": 0.7142857142857144,
+      "pass": true
+    },
+    "mar_p95": {
+      "sd_ratio_vs_pilot": 1.0040872119888182,
+      "median_clip_ratio_vs_pilot": 1.0405137964403666,
+      "spearman_vs_driving": -0.07142857142857144,
+      "pilot_spearman_vs_driving": -0.11904761904761905,
+      "pass": true
+    }
+  },
+  "C4_pass": true,
+  "old_C2_rank_not_applied": -0.11904761904761905,
+  "stage_c_same_scoring_reference": {
+    "n_clips": 8,
+    "drowsiest": [
+      "drv_13_10_t30",
+      "drv_50_10_t480"
+    ],
+    "C1_spearman": 1.0,
+    "C1_pass": true,
+    "C2_median_abs_err": 0.015710565476190465,
+    "C2_drowsiest_max_abs_err": 0.07979915575088059,
+    "C2_pass": true,
+    "C3_median_d3": 0.9963989607520534,
+    "C3_drowsiest_min_d3": 0.920576659531298,
+    "C3_pass": true,
+    "PASS": true
+  }
+}

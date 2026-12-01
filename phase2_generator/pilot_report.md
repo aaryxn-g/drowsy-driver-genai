@@ -377,3 +377,73 @@ No identity dependence: the two identities agree to within 0.03 on every per-cli
 
 Files: `results/confirm_clips.csv`, `confirm_verdict.json`, `confirm_contact_sheet.jpg`,
 `pilot/confirm/{driving_clips,targets}.csv`, `selection.json`. Code: `gen/confirm.py`.
+
+
+# Stage D: two-pass (head and mouth restored)
+
+Run as in `dbd9e0a`; the addendum `536927a` was committed before generation. syn01 × the 8 Stage C
+drivers. Pass 1 is the pilot clip, used as the source video. Pass 2 is driven by the Stage B
+calibrated template, with flags as in Stage C. In LivePortrait's code each frame is
+`x_s(i) + Δ_eyes(i)`: head and mouth come from pass 1, and the eye state from the target.
+
+**Verdict: PASS on C1–C4.** It is narrow on the drowsiest clips: max |err| is 0.144 against a
+bar of 0.15.
+
+| | Stage C (1 pass) | **Stage D (2 pass)** | bar |
+|---|---|---|---|
+| C1 Spearman PERCLOS80 | 1.000 | **1.000** | ≥ 0.8 |
+| C2 median \|err\| | 0.016 | **0.021** | ≤ 0.10 |
+| C2 drowsiest max \|err\| | 0.080 | **0.144** | ≤ 0.15 |
+| C3 median D3 | 0.996 | **1.002** | 0.80–1.25 |
+| C3 drowsiest min D3 | 0.921 | **0.795** | ≥ 0.70 |
+| C4 pitch_std: SD ratio / median clip ratio vs pilot | — | **1.53 / 1.18** | ≥ 0.5 / ≥ 0.5 |
+| C4 mar_p95: SD ratio / median clip ratio vs pilot | — | **1.00 / 1.04** | ≥ 0.5 / ≥ 0.5 |
+| old rank C2 (not applied) | −0.548 | −0.119 | — |
+
+## Per clip, paired against Stage C
+
+| Driver | GT | PERCLOS C → D | \|err\| C → D | D3 C → D | EAR corr C → D | frozen C → D | sharpness pilot / C / D |
+|---|---|---|---|---|---|---|---|
+| drv_39_0 | 0.010 | 0.012 → 0.012 | 0.002 → 0.002 | 1.03 → 0.97 | 0.86 → 0.87 | 0.98 → 0.00 | 13.6 / 11.0 / 8.5 |
+| drv_14_10 | 0.030 | 0.034 → 0.044 | 0.004 → 0.014 | 1.00 → 1.06 | 0.92 → 0.90 | 0.93 → 0.01 | 11.5 / 11.1 / 8.0 |
+| drv_08_5 | 0.060 | 0.067 → 0.072 | 0.007 → 0.012 | 0.73 → 0.76 | 0.89 → 0.87 | 0.90 → 0.00 | 11.6 / 11.9 / 8.1 |
+| drv_15_0 | 0.098 | 0.112 → 0.126 | 0.014 → 0.028 | 1.00 → 1.01 | 0.98 → 0.93 | 0.84 → 0.00 | 11.3 / 11.1 / 7.8 |
+| drv_26_5 | 0.180 | 0.198 → 0.179 | 0.018 → 0.001 | 1.00 → 1.04 | 0.79 → 0.80 | 0.85 → 0.00 | 11.4 / 10.5 / 7.9 |
+| drv_33_5 | 0.296 | 0.349 → **0.484** | 0.053 → **0.189** | 1.00 → 1.03 | 0.64 → 0.58 | 0.92 → 0.00 | 11.4 / 10.9 / 7.6 |
+| **drv_50_10** | 0.555 | 0.585 → **0.700** | 0.030 → **0.144** | 0.98 → 0.99 | 0.60 → 0.56 | 0.95 → 0.00 | 11.4 / 10.4 / 7.5 |
+| **drv_13_10** | 0.683 | 0.763 → **0.816** | 0.080 → **0.133** | 0.92 → **0.80** | 0.48 → 0.47 | 0.95 → 0.00 | 11.0 / 10.3 / 7.4 |
+
+| Driver | pitch_std drv / pilot / C / D | mar_p95 drv / pilot / C / D |
+|---|---|---|
+| drv_08_5 | 2.98 / 1.67 / 0.41 / 2.36 | 0.077 / 0.227 / 0.004 / 0.228 |
+| drv_13_10 | 1.39 / 1.03 / 0.44 / 1.09 | 0.006 / 0.005 / 0.004 / 0.005 |
+| drv_14_10 | 0.42 / 0.43 / 0.30 / 0.51 | 0.040 / 0.003 / 0.003 / 0.004 |
+| drv_15_0 | 1.14 / 3.69 / 0.27 / 5.35 | 0.006 / 0.010 / 0.004 / 0.011 |
+| drv_26_5 | 22.0 / 1.05 / 0.44 / 1.24 | 0.010 / 0.005 / 0.004 / 0.006 |
+| drv_33_5 | 1.13 / 0.61 / 0.44 / 0.61 | 0.010 / 0.004 / 0.004 / 0.004 |
+| drv_39_0 | 0.82 / 0.67 / 0.27 / 0.68 | 0.013 / 0.007 / 0.004 / 0.006 |
+| drv_50_10 | 1.16 / 1.00 / 0.54 / 1.33 | 0.006 / 0.007 / 0.004 / 0.007 |
+
+## What the pass costs, and what it does not fix
+
+- **The head is back.** The frozen fraction falls from 0.83–0.98 to 0.000–0.005, and pitch_std
+  returns to pilot level. That is the purpose of Stage D, and it works.
+- **Eye accuracy degrades with drowsiness.** Alert clips are essentially unchanged. The
+  overshoot grows on drowsy ones: drv_33_5 errs by 0.189, against 0.053 in Stage C. It is not
+  one of the two drowsiest, so it falls outside C2's per-clip condition, but it is the worst
+  clip. The drowsiest clear C2 by 0.006. 7 of 8 clips overshoot.
+- **The second pass costs image quality.** Face sharpness is about 30% below the pilot on every
+  clip, and the skin is visibly smoothed. No geometric warping, tearing or eye or mouth
+  misplacement is visible on the contact sheet (pilot / C / D rows per driver) or in
+  full-resolution crops. Blur that is uniform across synthetic clips is a possible
+  "synthetic" shortcut for the detector, and needs a Phase 3 QC check against real clips.
+- **Head and mouth inherit pass 1's faults.** The pitch_std Spearman against the driver is 0.62
+  (pilot 0.71). The mar_p95 Spearman against the driver is −0.07 (pilot −0.12): mouth motion is
+  present (C4), but it does not follow the driver. drv_08_5's mouth is three times the driver's,
+  and drv_15_0's head moves five times the driver's. C4 measures against the pilot, not the
+  driver, so it passes these. **A yawn cue is therefore not validated.** drv_26_5's driver
+  pitch_std of 22 is probably a tracking outlier on the real clip.
+- **Throughput:** 214–491 s per 60 s clip on two V100s in parallel, about twice Stage C.
+
+Files: `results/stage_d_{clips.csv,verdict.json,contact_sheet.jpg}`. Code: `gen/stage_d.py`,
+`gen/pilot_generate.py --variant stage_d`.
