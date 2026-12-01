@@ -1,0 +1,151 @@
+[extract] landmarker backend: tasks
+[1/36] p3qc-lp2-syn01-drv_04_5_t270  1800 frames  1024x1024  det 100.0%  45.9s
+[2/36] p3qc-lp2-syn01-drv_05_10_t540  1802 frames  1024x1024  det 100.0%  43.7s
+[3/36] p3qc-lp2-syn01-drv_12_10_t330  1811 frames  1024x1024  det 100.0%  43.4s
+[4/36] p3qc-lp2-syn01-drv_30_5_t150  1798 frames  1024x1024  det 100.0%  40.4s
+[5/36] p3qc-lp2-syn01-drv_36_0_t60  1802 frames  1024x1024  det 100.0%  41.8s
+[6/36] p3qc-lp2-syn01-drv_38_10_t180  1799 frames  1024x1024  det 100.0%  42.2s
+[7/36] p3qc-lp2-syn01-drv_40_10_t150  1798 frames  1024x1024  det 100.0%  48.0s
+[8/36] p3qc-lp2-syn01-drv_43_10_t240  1802 frames  1024x1024  det 100.0%  41.2s
+[9/36] p3qc-lp2-syn01-drv_60_5_t180  1739 frames  1024x1024  det 100.0%  41.9s
+[10/36] p3qc-lp2-syn02-drv_04_5_t270  1800 frames  1024x1024  det 100.0%  46.6s
+[11/36] p3qc-lp2-syn02-drv_05_10_t540  1802 frames  1024x1024  det 100.0%  43.3s
+[12/36] p3qc-lp2-syn02-drv_12_10_t330  1811 frames  1024x1024  det 100.0%  44.8s
+[13/36] p3qc-lp2-syn02-drv_30_5_t150  1798 frames  1024x1024  det 100.0%  40.8s
+[14/36] p3qc-lp2-syn02-drv_36_0_t60  1802 frames  1024x1024  det 100.0%  43.7s
+[15/36] p3qc-lp2-syn02-drv_38_10_t180  1799 frames  1024x1024  det 100.0%  44.4s
+[16/36] p3qc-lp2-syn02-drv_40_10_t150  1798 frames  1024x1024  det 100.0%  41.7s
+[17/36] p3qc-lp2-syn02-drv_43_10_t240  1802 frames  1024x1024  det 100.0%  47.2s
+[18/36] p3qc-lp2-syn02-drv_60_5_t180  1739 frames  1024x1024  det 100.0%  43.6s
+[19/36] p3qc-lp2-syn03-drv_04_5_t270  1800 frames  1024x1024  det 100.0%  47.2s
+[20/36] p3qc-lp2-syn03-drv_05_10_t540  1802 frames  1024x1024  det 100.0%  50.8s
+[21/36] p3qc-lp2-syn03-drv_12_10_t330  1811 frames  1024x1024  det 100.0%  42.8s
+[22/36] p3qc-lp2-syn03-drv_30_5_t150  1798 frames  1024x1024  det 100.0%  46.6s
+[23/36] p3qc-lp2-syn03-drv_36_0_t60  1802 frames  1024x1024  det 100.0%  42.9s
+[24/36] p3qc-lp2-syn03-drv_38_10_t180  1799 frames  1024x1024  det 100.0%  41.8s
+[25/36] p3qc-lp2-syn03-drv_40_10_t150  1798 frames  1024x1024  det 100.0%  45.7s
+[26/36] p3qc-lp2-syn03-drv_43_10_t240  1802 frames  1024x1024  det 100.0%  45.3s
+[27/36] p3qc-lp2-syn03-drv_60_5_t180  1739 frames  1024x1024  det 100.0%  43.0s
+[28/36] p3qc-lp2-syn04-drv_04_5_t270  1800 frames  1024x1024  det 100.0%  42.1s
+[29/36] p3qc-lp2-syn04-drv_05_10_t540  1802 frames  1024x1024  det 100.0%  42.6s
+[30/36] p3qc-lp2-syn04-drv_12_10_t330  1811 frames  1024x1024  det 100.0%  43.1s
+[31/36] p3qc-lp2-syn04-drv_30_5_t150  1798 frames  1024x1024  det 100.0%  41.6s
+[32/36] p3qc-lp2-syn04-drv_36_0_t60  1802 frames  1024x1024  det 100.0%  45.9s
+[33/36] p3qc-lp2-syn04-drv_38_10_t180  1799 frames  1024x1024  det 100.0%  40.7s
+[34/36] p3qc-lp2-syn04-drv_40_10_t150  1798 frames  1024x1024  det 100.0%  46.7s
+[35/36] p3qc-lp2-syn04-drv_43_10_t240  1802 frames  1024x1024  det 100.0%  44.0s
+[36/36] p3qc-lp2-syn04-drv_60_5_t180  1739 frames  1024x1024  det 100.0%  42.1s
+
+done 36   skipped 0   failed 0
+log: /home/Shivang/aaryan_drowsy/phase2_generator/pilot/frames/_extraction_log.csv
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1796148880.148582 2109366 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1796148880.189752 2109370 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796148880.212088 2109370 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796148926.484933 2109609 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796148926.502543 2109611 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796148926.531864 2109613 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796148970.553602 2109791 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796148970.568271 2109793 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796148970.595872 2109794 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149014.280049 2109962 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149014.295239 2109964 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149014.322728 2109964 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149055.056553 2110121 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149055.070494 2110123 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149055.098739 2110124 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149097.258218 2110312 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149097.273452 2110315 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149097.301177 2110315 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149139.859387 2110464 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149139.874657 2110466 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149139.900517 2110466 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149188.220755 2110666 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149188.235552 2110668 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149188.262119 2110669 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149229.758669 2110817 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149229.773928 2110819 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149229.798311 2110819 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149272.002198 2111003 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149272.016301 2111005 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149272.040805 2111005 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149318.989386 2111165 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149319.004624 2111168 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149319.032458 2111167 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149362.748607 2111348 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149362.763607 2111350 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149362.781854 2111350 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149408.083751 2111511 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149408.098816 2111513 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149408.124579 2111513 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149459.119383 2111707 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149459.134443 2111710 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149459.156716 2111711 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149503.231940 2111860 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149503.246203 2111862 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149503.270333 2111864 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149548.045442 2112056 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149548.059626 2112059 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149548.085546 2112059 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149590.156046 2112207 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149590.170785 2112209 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149590.196013 2112209 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149637.779317 2112410 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149637.793445 2112412 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149637.812702 2112412 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149681.705311 2112568 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149681.720796 2112570 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149681.745511 2112572 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149729.306735 2112758 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149729.321717 2112760 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149729.344015 2112762 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149780.490210 2112944 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149780.504779 2112946 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149780.528955 2112946 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149823.614088 2113109 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149823.627876 2113111 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149823.651153 2113113 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149870.631511 2113297 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149870.646694 2113299 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149870.668805 2113301 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149913.891244 2113465 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149913.906272 2113467 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149913.930722 2113468 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149956.178971 2113628 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796149956.193348 2113630 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796149956.211981 2113630 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150002.289333 2113817 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150002.304159 2113819 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150002.331344 2113821 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150047.952568 2114004 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150047.967115 2114006 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150047.988808 2114008 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150091.274192 2114164 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150091.288176 2114166 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150091.315298 2114168 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150133.763547 2114322 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150133.777420 2114324 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150133.802907 2114324 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150176.722103 2114512 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150176.735845 2114514 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150176.763386 2114516 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150220.153359 2114666 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150220.168468 2114668 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150220.195132 2114668 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150262.111392 2114850 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150262.125392 2114852 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150262.148875 2114852 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150308.353756 2115040 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150308.368067 2115042 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150308.394038 2115044 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150349.444667 2115225 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150349.458485 2115227 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150349.483010 2115227 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150396.555567 2115388 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150396.569409 2115390 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150396.598019 2115392 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150440.967771 2115571 face_landmarker_graph.cc:180] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+W0000 00:00:1796150440.982596 2115574 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796150441.004885 2115575 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.

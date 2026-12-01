@@ -1,0 +1,50 @@
+{
+  "n_test_clips": 32,
+  "missing_clips": 0,
+  "baseline_sources": [
+    "alert"
+  ],
+  "overall_rejection": 0.09375,
+  "by_bin": [
+    {
+      "bin": "[0, 0.10)",
+      "n": 16,
+      "rejected": 0,
+      "rate": 0.0
+    },
+    {
+      "bin": "[0.10, 0.30)",
+      "n": 8,
+      "rejected": 0,
+      "rate": 0.0
+    },
+    {
+      "bin": "[0.30, 1]",
+      "n": 8,
+      "rejected": 3,
+      "rate": 0.375
+    }
+  ],
+  "by_identity": {
+    "syn01": {
+      "n": 8,
+      "rejected": 1
+    },
+    "syn02": {
+      "n": 8,
+      "rejected": 1
+    },
+    "syn03": {
+      "n": 8,
+      "rejected": 0
+    },
+    "syn04": {
+      "n": 8,
+      "rejected": 1
+    }
+  },
+  "stop_bin": "[0.30, 1]",
+  "stop_bin_rate": 0.375,
+  "STOP": true,
+  "sensitivity_pooled_baseline_rejection": 0.0625
+}

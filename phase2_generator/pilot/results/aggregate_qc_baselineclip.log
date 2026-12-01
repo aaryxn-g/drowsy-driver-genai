@@ -1,0 +1,18 @@
+[aggregate] estimating per-subject eye baselines from alert videos
+[aggregate] baselines for 4 subjects
+
+wrote 36 videos to /home/Shivang/aaryan_drowsy/phase2_generator/pilot/results/features_qc_baselineclip.csv
+wrote 661 closure events to /home/Shivang/aaryan_drowsy/phase2_generator/pilot/results/events_qc_baselineclip.csv
+
+mean by class (sanity check: PERCLOS should rise left to right)
+       perclos80_mean  n_microsleeps  blink_rate_per_min  mean_reopening_speed  detection_rate
+class                                                                                         
+alert           0.084            1.0              13.072                 3.452             1.0
+
+pitch_confounded videos by class (pitch moves with vertical position; a slump or a real head drop)
+       confounded  videos  fraction
+class                              
+alert           0       4       0.0
+
+low_resolution (short side < 360px): 0 videos, 0 subjects, flagged and kept
+

@@ -447,3 +447,69 @@ bar of 0.15.
 
 Files: `results/stage_d_{clips.csv,verdict.json,contact_sheet.jpg}`. Code: `gen/stage_d.py`,
 `gen/pilot_generate.py --variant stage_d`.
+
+# Phase 3 QC pilot batch (2026-12-01): STOP
+
+Pre-registered in `ebab1c3`; the 8 test drivers and the baseline driver were fixed in `7c545a4`, before any clip
+was generated. Two-pass generation exactly as in Stage D: syn01–syn04 × (8 test drivers + 1 baseline driver),
+36 clips. Each identity's eye baseline comes only from its own clip on the baseline driver (drv_30_5_t150,
+ground truth 0.060); every identity's baseline source is `alert`.
+
+**One generation failure, an infrastructure fault:** syn03 × drv_40_10 ran out of GPU memory because another user's
+job on the shared server held 29.9 GiB of GPU 0. The clip was re-run, unchanged, once a GPU was free. All 36 clips were
+scored together, so no verdict was computed on a partial set.
+
+## Verdict under the pre-registered rule
+
+Gate: a test clip is rejected if |PERCLOS80 − driver `perclos80_cut`| > 0.10.
+
+| Driver PERCLOS bin | Clips | Rejected | Rate |
+|---|---|---|---|
+| [0, 0.10) | 16 | 0 | 0% |
+| [0.10, 0.30) | 8 | 0 | 0% |
+| **[0.30, 1]** | **8** | **3** | **37.5%** |
+| Overall | 32 | 3 | 9.4% |
+
+The drowsy bin is above the 25% limit, so the result is **STOP**, and nothing further is generated under this pre-registration. By
+identity: syn01 1, syn02 1, syn03 0, syn04 1.
+
+The pre-registration expected about 12 clips in the drowsy bin. Selection produced only 2 drivers at or above 0.30 (0.455 and 0.665),
+so there are 8; drv_05_10 (0.273) fell just below the line. With 8 clips the threshold is 3 rejections, and that is exactly
+what was observed.
+
+## Where the rejections are
+
+All three rejected clips are on one driver, **drv_04_5_t270** (ground truth 0.665, class low_vigilant):
+
+| Identity | PERCLOS | Error | Face detection | pitch_std |
+|---|---|---|---|---|
+| syn01 | 0.770 | +0.105 | 0.63 | 27.8 |
+| syn02 | 0.905 | +0.240 | 0.13 | 6.9 |
+| syn03 | 0.634 | −0.032 (passed) | **0.07** | 10.4 |
+| syn04 | 0.977 | +0.312 | 0.58 | 7.7 |
+
+On the contact sheet, this driver turns the head down and to the side for most of the clip. All four synthetic faces
+follow it into near-profile, with warped hair at the edge, and MediaPipe loses the face. This is the drv_15_0-style head
+breakage. The syn03 clip "passes" the gate on 7% of its frames: the gate has no minimum coverage, so a clip that is
+barely measurable can be accepted. A low_vigilant driver with a ground truth of 0.665 also suggests that the real-face
+PERCLOS on this window is itself inflated by looking down.
+
+The other driver in the drowsy bin, drv_38_10 (0.455), is accurate on all four identities (errors 0.004–0.006).
+
+**Head breakage by driver:** drv_04_5 affects 4 of 4 clips (sustained, with detection collapsing). drv_60_5 affects 0 of 4 on the
+metrics, but shows a single tilted-back frame with a hair artefact on syn03 at full detection. All other drivers: none.
+
+## POST-HOC, not pre-registered; does not change the verdict
+
+- **Pooled-baseline sensitivity:** 2 of 32 rejected, and 2 of 8 in the drowsy bin, which is exactly 25% and so does not exceed
+  the limit. The governing baseline is the dedicated-clip one, and it stops.
+- Leaving out drv_04_5 would give 0 of 4 rejected in the drowsy bin. That is a definition chosen after seeing the result, on 4 clips
+  from one driver. It is not evidence that the gate passes.
+- **Overshoot persists:** synthetic PERCLOS is above the ground truth on 27 of 32 test clips. The mean signed error is +0.007, +0.055 and +0.081
+  across the three bins, growing with drowsiness as in Stage D. drv_05_10 (0.273) misses by 0.064–0.086 on all four
+  identities, close to the gate.
+- **Sharpness is identity-dependent** (syn01 about 7.5, syn03 about 74 in Laplacian variance), so it can only be compared within
+  an identity.
+
+Files: `results/qc_{clips.csv,verdict.json,contact_sheet.jpg}`, `qc/qc_manifest.csv`, `qc/targets.csv`.
+Code: `gen/qc_pilot.py`.
