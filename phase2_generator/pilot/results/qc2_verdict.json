@@ -1,0 +1,59 @@
+{
+  "n_test_clips": 32,
+  "missing_clips": 0,
+  "baseline_sources": [
+    "alert"
+  ],
+  "overall_rejection": 0.34375,
+  "by_bin": [
+    {
+      "bin": "[0, 0.10)",
+      "n": 12,
+      "rejected": 0,
+      "rate": 0.0
+    },
+    {
+      "bin": "[0.10, 0.30)",
+      "n": 8,
+      "rejected": 4,
+      "rate": 0.5
+    },
+    {
+      "bin": "[0.30, 1]",
+      "n": 12,
+      "rejected": 7,
+      "rate": 0.5833333333333334
+    }
+  ],
+  "by_identity": {
+    "syn01": {
+      "n": 8,
+      "rejected": 3
+    },
+    "syn02": {
+      "n": 8,
+      "rejected": 2
+    },
+    "syn03": {
+      "n": 8,
+      "rejected": 3
+    },
+    "syn04": {
+      "n": 8,
+      "rejected": 3
+    }
+  },
+  "by_cause": {
+    "perclos": 11
+  },
+  "baseline_detection": {
+    "syn01": 1.0,
+    "syn02": 1.0,
+    "syn03": 1.0,
+    "syn04": 1.0
+  },
+  "stop_bin": "[0.30, 1]",
+  "stop_bin_rate": 0.5833333333333334,
+  "STOP": true,
+  "sensitivity_pooled_baseline_rejection": 0.21875
+}

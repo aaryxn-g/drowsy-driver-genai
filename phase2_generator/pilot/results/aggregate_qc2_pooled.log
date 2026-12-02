@@ -1,0 +1,17 @@
+[aggregate] estimating per-subject eye baselines from alert videos
+[aggregate] baselines for 4 subjects
+  WARNING syn01: no alert video, baseline from fallback:any-class
+  WARNING syn02: no alert video, baseline from fallback:any-class
+  WARNING syn03: no alert video, baseline from fallback:any-class
+  WARNING syn04: no alert video, baseline from fallback:any-class
+
+wrote 32 videos to /home/Shivang/aaryan_drowsy/phase2_generator/pilot/results/features_qc2_pooled.csv
+wrote 474 closure events to /home/Shivang/aaryan_drowsy/phase2_generator/pilot/results/events_qc2_pooled.csv
+
+pitch_confounded videos by class (pitch moves with vertical position; a slump or a real head drop)
+Empty DataFrame
+Columns: [confounded, videos, fraction]
+Index: []
+
+low_resolution (short side < 360px): 0 videos, 0 subjects, flagged and kept
+

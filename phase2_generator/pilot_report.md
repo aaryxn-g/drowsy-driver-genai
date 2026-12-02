@@ -513,3 +513,69 @@ metrics, but shows a single tilted-back frame with a hair artefact on syn03 at f
 
 Files: `results/qc_{clips.csv,verdict.json,contact_sheet.jpg}`, `qc/qc_manifest.csv`, `qc/targets.csv`.
 Code: `gen/qc_pilot.py`.
+
+# Phase 3 QC RE-PILOT (2026-12-01/02): STOP, and Phase 2 generation ends
+
+Pre-registered in `58fd932`. Head-pose screen fitted and committed in `038f577`; drivers fixed in `e802f7d`.
+The generator is unchanged (Stage D two-pass). The fixes cover only the test: (1) a driver head-pose screen;
+(2) a detection floor of 0.90; (3) at least 3 drowsy drivers. The pre-registration says a stop here ends Phase 2 generation
+permanently, with no third pilot.
+
+## Screen (FIX 1)
+
+Fitted on 2 known-bad drivers and 23 clean ones, so it is a coarse screen, not a validated classifier. It is an OR rule:
+- `yaw_off_frac` > 0.244 catches drv_15_0 (0.408 against a clean maximum of 0.081);
+- `pitch_down_frac` > 0.028 catches drv_04_5 (0.039 against a clean maximum of 0.018, a thin margin).
+
+Head-down is positive pitch; references are the median of the first 30 frames.
+pitch_std, pitch_range, nose_y_drift and detection_rate_cut do not separate the two groups (detection is 1.0 on all 25). In selection the
+screen rejected 0 candidates. There were 17 no-nudge skips and none for FIX 3: all three drowsy targets qualified
+on their first admissible candidate (cut 0.314, 0.488, 0.714).
+
+## Verdict
+
+| Driver PERCLOS bin | Clips | Rejected | Rate |
+|---|---|---|---|
+| [0, 0.10) | 12 | 0 | 0% |
+| [0.10, 0.30) | 8 | 4 | 50% |
+| **[0.30, 1]** | **12** | **7** | **58.3%** |
+| Overall | 32 | 11 | 34.4% |
+
+**STOP** (limit 25%). By identity: syn01 3, syn02 2, syn03 3, syn04 3. **Every rejection is due to PERCLOS error. There were none for
+detection:** detection is 1.0 on all 36 clips, including all four baselines. The contact sheet shows frontal, intact faces on every
+driver, with no head breakage. The screen and floor did their job. The failure is the generator's eye level.
+
+Signed PERCLOS error (synthetic − driver), test clips:
+
+| Driver | Cut | syn01 | syn02 | syn03 | syn04 |
+|---|---|---|---|---|---|
+| drv_17_0 | 0.010 | +0.004 | +0.003 | +0.004 | +0.003 |
+| drv_52_0 | 0.030 | +0.011 | +0.007 | +0.012 | +0.013 |
+| drv_37_10 | 0.062 | +0.044 | +0.003 | +0.076 | +0.051 |
+| drv_07_10 | 0.101 | +0.038 | +0.050 | +0.026 | +0.044 |
+| drv_41_5 | 0.203 | **+0.245** | **+0.115** | **+0.200** | **+0.221** |
+| drv_35_10 | 0.314 | **+0.158** | **+0.119** | **+0.176** | **+0.166** |
+| drv_31_5 | 0.488 | +0.057 | +0.052 | +0.056 | +0.058 |
+| drv_46_10 | 0.714 | **+0.204** | −0.001 | **+0.211** | **+0.200** |
+
+The rejects sit on three drivers, and on each one they are consistent across identities: the error is driver-dependent, not identity-dependent.
+Synthetic PERCLOS exceeds the driver's on 31 of 32 test clips; the mean signed error is +0.019, +0.117 and +0.121 by bin. This is the
+overshoot already seen in the confirmation run (16/16), Stage D (worst +0.189) and the QC pilot (27/32), now large
+enough to fail the gate. drv_41_5 and drv_35_10 had the two highest pitch_std values in the selection (12.6, 8.5), yet passed the screen
+and rendered without visible breakage; whether driver head motion drives the overshoot is untested.
+
+## POST-HOC, not deciding
+
+- Pooled-baseline sensitivity: 5/12 rejected in the drowsy bin (41.7%), so it also stops.
+- Two pass-1 clips (syn01 and syn02 × drv_35_10) failed on their first attempt and succeeded on an identical retry. The first
+  attempt's logs were overwritten by the retry, so the cause is not recorded. Both clips scored at detection 1.0.
+
+## Measurement caveat on the real data (for the write-up)
+
+drv_04_5 is labelled low_vigilant yet measures PERCLOS 0.665. Pose correction undoes yaw, not pitch, so a lowered head
+inflates EAR-based closure. `pitch_confounded` rises across classes on the real UTA-RLDD videos: 2/60 (3.3%) alert,
+6/60 (10.0%) low vigilant, 8/62 (12.9%) drowsy. Part of the real PERCLOS–drowsiness association may therefore be head pitch.
+This is a limitation of the Phase 1 features themselves, not only of the synthetic data.
+
+Files: `results/qc2_{clips.csv,verdict.json,contact_sheet.jpg}`, `results/head_screen_fit.csv`, `head_screen_rule.json`,
+`qc2/{driving_clips.csv,selection.json,qc_manifest.csv,targets.csv}`. Code: `gen/head_screen.py`, `gen/qc_pilot.py --batch qc2`.
