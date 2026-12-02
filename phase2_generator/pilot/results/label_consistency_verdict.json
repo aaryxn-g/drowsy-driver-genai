@@ -1,0 +1,397 @@
+{
+  "run_id": "20261202T100226Z-6f1599",
+  "rule": "PASS if synthetic >= driving_paired - 0.10 (hgb, all clips)",
+  "pre_registration": "75b3fc5",
+  "post_hoc": true,
+  "n_synthetic": 144,
+  "n_drivers": 34,
+  "hgb": {
+    "all": {
+      "n": 144,
+      "synthetic": 0.42777777777777776,
+      "driving_paired": 0.6722222222222222,
+      "gap_pts": -24.44444444444444
+    },
+    "driver_level_unweighted": {
+      "n": 34,
+      "driving": 0.6705882352941176
+    },
+    "calibrated_only": {
+      "n": 104,
+      "synthetic": 0.4769230769230769,
+      "driving_paired": 0.7000000000000001,
+      "gap_pts": -22.307692307692317
+    },
+    "by_stage": {
+      "confirm": {
+        "n": 16,
+        "synthetic": 0.525,
+        "driving_paired": 0.55,
+        "gap_pts": -2.500000000000002
+      },
+      "gate4_pilot": {
+        "n": 32,
+        "synthetic": 0.33125,
+        "driving_paired": 0.6,
+        "gap_pts": -26.875
+      },
+      "qc": {
+        "n": 36,
+        "synthetic": 0.4722222222222222,
+        "driving_paired": 0.7333333333333333,
+        "gap_pts": -26.111111111111107
+      },
+      "qc2": {
+        "n": 36,
+        "synthetic": 0.5111111111111111,
+        "driving_paired": 0.7777777777777778,
+        "gap_pts": -26.66666666666667
+      },
+      "retarget": {
+        "n": 8,
+        "synthetic": 0.175,
+        "driving_paired": 0.6,
+        "gap_pts": -42.5
+      },
+      "stage_c": {
+        "n": 8,
+        "synthetic": 0.375,
+        "driving_paired": 0.6,
+        "gap_pts": -22.499999999999996
+      },
+      "stage_d": {
+        "n": 8,
+        "synthetic": 0.35,
+        "driving_paired": 0.6,
+        "gap_pts": -25.0
+      }
+    },
+    "by_bin": {
+      "[0, 0.10)": {
+        "n": 70,
+        "synthetic": 0.33999999999999997,
+        "driving_paired": 0.6971428571428571,
+        "gap_pts": -35.71428571428571
+      },
+      "[0.10, 0.30)": {
+        "n": 36,
+        "synthetic": 0.4444444444444444,
+        "driving_paired": 0.5555555555555556,
+        "gap_pts": -11.111111111111116
+      },
+      "[0.30, 1]": {
+        "n": 38,
+        "synthetic": 0.5736842105263158,
+        "driving_paired": 0.7368421052631579,
+        "gap_pts": -16.315789473684205
+      }
+    },
+    "by_identity": {
+      "syn01": {
+        "n": 50,
+        "synthetic": 0.368,
+        "driving_paired": 0.6559999999999999,
+        "gap_pts": -28.799999999999994
+      },
+      "syn02": {
+        "n": 34,
+        "synthetic": 0.4176470588235294,
+        "driving_paired": 0.6705882352941177,
+        "gap_pts": -25.29411764705883
+      },
+      "syn03": {
+        "n": 34,
+        "synthetic": 0.4764705882352941,
+        "driving_paired": 0.6705882352941177,
+        "gap_pts": -19.411764705882362
+      },
+      "syn04": {
+        "n": 26,
+        "synthetic": 0.49230769230769234,
+        "driving_paired": 0.7076923076923076,
+        "gap_pts": -21.53846153846153
+      }
+    },
+    "by_gate": {
+      "post-hoc fail": {
+        "n": 19,
+        "synthetic": 0.38947368421052636,
+        "driving_paired": 0.8842105263157896,
+        "gap_pts": -49.47368421052632
+      },
+      "post-hoc pass": {
+        "n": 53,
+        "synthetic": 0.3547169811320755,
+        "driving_paired": 0.4830188679245283,
+        "gap_pts": -12.83018867924528
+      },
+      "recorded fail": {
+        "n": 14,
+        "synthetic": 0.5714285714285714,
+        "driving_paired": 0.5,
+        "gap_pts": 7.14285714285714
+      },
+      "recorded n/a (baseline clip)": {
+        "n": 8,
+        "synthetic": 0.07500000000000001,
+        "driving_paired": 1.0,
+        "gap_pts": -92.5
+      },
+      "recorded pass": {
+        "n": 50,
+        "synthetic": 0.536,
+        "driving_paired": 0.7880000000000001,
+        "gap_pts": -25.20000000000001
+      }
+    },
+    "by_true_class": {
+      "alert": {
+        "n": 36,
+        "synthetic": 0.37777777777777777,
+        "driving_paired": 0.7611111111111111,
+        "gap_pts": -38.33333333333333
+      },
+      "drowsy": {
+        "n": 63,
+        "synthetic": 0.5746031746031747,
+        "driving_paired": 0.6412698412698412,
+        "gap_pts": -6.666666666666654
+      },
+      "low_vigilant": {
+        "n": 45,
+        "synthetic": 0.2622222222222222,
+        "driving_paired": 0.6444444444444445,
+        "gap_pts": -38.22222222222223
+      }
+    },
+    "confusion_synthetic": {
+      "alert": {
+        "alert": 68,
+        "low_vigilant": 72,
+        "drowsy": 40
+      },
+      "low_vigilant": {
+        "alert": 60,
+        "low_vigilant": 59,
+        "drowsy": 106
+      },
+      "drowsy": {
+        "alert": 90,
+        "low_vigilant": 44,
+        "drowsy": 181
+      }
+    },
+    "confusion_driving_driver_level": {
+      "alert": {
+        "alert": 36,
+        "low_vigilant": 9,
+        "drowsy": 0
+      },
+      "low_vigilant": {
+        "alert": 4,
+        "low_vigilant": 30,
+        "drowsy": 16
+      },
+      "drowsy": {
+        "alert": 10,
+        "low_vigilant": 17,
+        "drowsy": 48
+      }
+    }
+  },
+  "logreg": {
+    "all": {
+      "n": 144,
+      "synthetic": 0.5208333333333334,
+      "driving_paired": 0.5416666666666666,
+      "gap_pts": -2.083333333333326
+    },
+    "driver_level_unweighted": {
+      "n": 34,
+      "driving": 0.5882352941176471
+    },
+    "calibrated_only": {
+      "n": 104,
+      "synthetic": 0.6346153846153846,
+      "driving_paired": 0.5576923076923077,
+      "gap_pts": 7.692307692307687
+    },
+    "by_stage": {
+      "confirm": {
+        "n": 16,
+        "synthetic": 0.875,
+        "driving_paired": 0.875,
+        "gap_pts": 0.0
+      },
+      "gate4_pilot": {
+        "n": 32,
+        "synthetic": 0.21875,
+        "driving_paired": 0.5,
+        "gap_pts": -28.125
+      },
+      "qc": {
+        "n": 36,
+        "synthetic": 0.6666666666666666,
+        "driving_paired": 0.5555555555555556,
+        "gap_pts": 11.111111111111105
+      },
+      "qc2": {
+        "n": 36,
+        "synthetic": 0.5555555555555556,
+        "driving_paired": 0.4444444444444444,
+        "gap_pts": 11.111111111111116
+      },
+      "retarget": {
+        "n": 8,
+        "synthetic": 0.25,
+        "driving_paired": 0.5,
+        "gap_pts": -25.0
+      },
+      "stage_c": {
+        "n": 8,
+        "synthetic": 0.5,
+        "driving_paired": 0.5,
+        "gap_pts": 0.0
+      },
+      "stage_d": {
+        "n": 8,
+        "synthetic": 0.5,
+        "driving_paired": 0.5,
+        "gap_pts": 0.0
+      }
+    },
+    "by_bin": {
+      "[0, 0.10)": {
+        "n": 70,
+        "synthetic": 0.5428571428571428,
+        "driving_paired": 0.5142857142857142,
+        "gap_pts": 2.857142857142858
+      },
+      "[0.10, 0.30)": {
+        "n": 36,
+        "synthetic": 0.4444444444444444,
+        "driving_paired": 0.3333333333333333,
+        "gap_pts": 11.11111111111111
+      },
+      "[0.30, 1]": {
+        "n": 38,
+        "synthetic": 0.5526315789473685,
+        "driving_paired": 0.7894736842105263,
+        "gap_pts": -23.684210526315784
+      }
+    },
+    "by_identity": {
+      "syn01": {
+        "n": 50,
+        "synthetic": 0.5,
+        "driving_paired": 0.5,
+        "gap_pts": 0.0
+      },
+      "syn02": {
+        "n": 34,
+        "synthetic": 0.5,
+        "driving_paired": 0.5882352941176471,
+        "gap_pts": -8.823529411764708
+      },
+      "syn03": {
+        "n": 34,
+        "synthetic": 0.5882352941176471,
+        "driving_paired": 0.5882352941176471,
+        "gap_pts": 0.0
+      },
+      "syn04": {
+        "n": 26,
+        "synthetic": 0.5,
+        "driving_paired": 0.5,
+        "gap_pts": 0.0
+      }
+    },
+    "by_gate": {
+      "post-hoc fail": {
+        "n": 19,
+        "synthetic": 0.2631578947368421,
+        "driving_paired": 0.631578947368421,
+        "gap_pts": -36.84210526315789
+      },
+      "post-hoc pass": {
+        "n": 53,
+        "synthetic": 0.49056603773584906,
+        "driving_paired": 0.5660377358490566,
+        "gap_pts": -7.547169811320753
+      },
+      "recorded fail": {
+        "n": 14,
+        "synthetic": 0.5,
+        "driving_paired": 0.5,
+        "gap_pts": 0.0
+      },
+      "recorded n/a (baseline clip)": {
+        "n": 8,
+        "synthetic": 0.375,
+        "driving_paired": 0.0,
+        "gap_pts": 37.5
+      },
+      "recorded pass": {
+        "n": 50,
+        "synthetic": 0.68,
+        "driving_paired": 0.58,
+        "gap_pts": 10.000000000000009
+      }
+    },
+    "by_true_class": {
+      "alert": {
+        "n": 36,
+        "synthetic": 0.7222222222222222,
+        "driving_paired": 0.6944444444444444,
+        "gap_pts": 2.777777777777779
+      },
+      "drowsy": {
+        "n": 63,
+        "synthetic": 0.6190476190476191,
+        "driving_paired": 0.6984126984126984,
+        "gap_pts": -7.9365079365079305
+      },
+      "low_vigilant": {
+        "n": 45,
+        "synthetic": 0.2222222222222222,
+        "driving_paired": 0.2,
+        "gap_pts": 2.2222222222222197
+      }
+    },
+    "confusion_synthetic": {
+      "alert": {
+        "alert": 130,
+        "low_vigilant": 30,
+        "drowsy": 20
+      },
+      "low_vigilant": {
+        "alert": 35,
+        "low_vigilant": 50,
+        "drowsy": 140
+      },
+      "drowsy": {
+        "alert": 90,
+        "low_vigilant": 30,
+        "drowsy": 195
+      }
+    },
+    "confusion_driving_driver_level": {
+      "alert": {
+        "alert": 35,
+        "low_vigilant": 10,
+        "drowsy": 0
+      },
+      "low_vigilant": {
+        "alert": 10,
+        "low_vigilant": 10,
+        "drowsy": 30
+      },
+      "drowsy": {
+        "alert": 10,
+        "low_vigilant": 10,
+        "drowsy": 55
+      }
+    }
+  },
+  "PASS": false
+}

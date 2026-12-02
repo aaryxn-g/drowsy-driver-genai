@@ -579,3 +579,55 @@ This is a limitation of the Phase 1 features themselves, not only of the synthet
 
 Files: `results/qc2_{clips.csv,verdict.json,contact_sheet.jpg}`, `results/head_screen_fit.csv`, `head_screen_rule.json`,
 `qc2/{driving_clips.csv,selection.json,qc_manifest.csv,targets.csv}`. Code: `gen/head_screen.py`, `gen/qc_pilot.py --batch qc2`.
+
+# POST-HOC label-consistency check (2026-12-02): FAIL
+
+**This is post hoc. It does not overturn the QC stop, Phase 2 generation stays ended, and nothing was generated.** The decision rule was
+committed in `75b3fc5` before any prediction was computed. The existing Phase 1.3 restricted detector (no_mouth, 60 s
+windows, 3-class, seeds 0–4) predicts every synthetic clip already scored under a subject-level baseline (144 clips, 7
+stages, baseline-driver clips included). It also predicts each of the 34 real driving cuts, summarised exactly as a
+training window is. For every clip, the detector is trained on all folds except the driving subject's fold (asserted;
+no synthetic row is ever trained on). Agreement = prediction equals the driver video's class, as the mean over seeds; the driving agreement
+is paired over the same clip list.
+
+**Rule: PASS if synthetic agreement >= driving agreement − 10 points (HGB, all clips).**
+
+| | Clips | Synthetic | Driving (paired) | Gap |
+|---|---|---|---|---|
+| **HGB, all clips (deciding)** | 144 | **42.8%** | **67.2%** | **−24.4** → **FAIL** |
+| HGB, calibrated generator only | 104 | 47.7% | 70.0% | −22.3 |
+| logreg, all clips (not deciding) | 144 | 52.1% | 54.2% | −2.1 |
+| logreg, calibrated only | 104 | 63.5% | 55.8% | +7.7 |
+
+**HGB by subgroup (synthetic / driving):**
+- *By stage:* Gate 4 pilot 33/60; retarget 18/60; Stage C 38/60; confirmation 53/55; Stage D 35/60; QC 47/73; QC re-pilot 51/78.
+- *By driver-PERCLOS bin:* [0, 0.10) 34/70; [0.10, 0.30) 44/56; [0.30, 1] 57/74.
+- *By true class:* alert 38/76; low_vigilant 26/64; drowsy 58/64.
+- *By identity:* the gap runs from −19 to −29, so every identity fails.
+
+**Gate-failed clips:**
+- The 14 test clips the QC gate actually rejected (QC + re-pilot) are classified correctly at 57%, against 50% for their drivers (logreg 50/50). So clips that failed driver fidelity carried their labels about as well as their drivers did, which was not well.
+- Under the gate applied post hoc to the earlier stages, failed clips score 39%, against 88% for their drivers.
+- The gate-PASSED QC clips score 54%, against 79% for their drivers.
+
+So fidelity to the driver's PERCLOS is not what makes or breaks label consistency.
+
+**Confusion, HGB, synthetic (rows = true class; 5 seeds pooled; columns alert / low_vigilant / drowsy):** alert 68 / 72 / 40;
+low_vigilant 60 / 59 / 106; drowsy 90 / 44 / 181. On the real drivers: alert 36 / 9 / 0; low_vigilant 4 / 30 / 16; drowsy
+10 / 17 / 48. Synthetic alert clips spread across all three classes, and a drowsy-labelled synthetic clip is called alert 29%
+of the time (real: 13%).
+
+**Why the two models disagree (diagnostic, after the result).** Synthetic − driver per feature, in training-set SD, with Spearman against the driver:
+- *Eye level carries over moderately:* the PERCLOS family and mean openness have shifts of about 0.05 SD and ρ 0.72–0.77.
+- *Blink dynamics do not carry over:* closing speed −0.63 SD (ρ 0.24), reopening speed ρ 0.11, blink duration +0.52 SD (ρ 0.54).
+- *Head and framing are only loosely tied:* pitch_std, pitch_centered_std, nose_y_drift and face_scale_drift all have ρ ≈ 0.5.
+
+HGB can split on blink kinematics and head features, where the synthetic clips depart from their drivers. Logistic regression leans more on the
+PERCLOS family, which transfers. The logreg result is not deciding, and its baseline agreement on the real drivers is low (54%),
+so it does not rescue the clips. It does locate the problem: the generator reproduces how closed the eyes are, but not
+how they move.
+
+**Under the pre-declared rule this is a FAIL:** the clips do not carry their labels as the real footage does. The pivot is forced, and
+this goes into the write-up as supporting evidence for the negative result.
+
+Files: `results/label_consistency_{verdict.json,clips.csv,drivers.csv}`. Code: `gen/label_consistency.py`.
