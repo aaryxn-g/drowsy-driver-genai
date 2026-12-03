@@ -122,7 +122,7 @@ drowsiness, five official folds. The published baseline on those folds is **65.2
 accuracy** (Ghoddoosian et al., CVPRW 2019); human observers scored 57.8%.
 
 Also: YawDD (yawn cues, real in-car colour), NTHU-DDD (night IR and glasses stress test,
-official licence only, currently unanswered), FFHQ (identity pool, CC BY-NC-SA 4.0, which
+official licence only; obtained, on a laptop, not yet transferred: server SSH ForceCommand blocks file transfer), FFHQ (identity pool, CC BY-NC-SA 4.0, which
 forces the synthetic release licence), FairFace (demographic labelling).
 
 CelebA and DMD are not used. Never use NTHU-DDD Kaggle mirrors: frames only, no subject

@@ -641,20 +641,25 @@ written down as a deviation before the run it governed:
 | Label consistency (post-hoc) | `75b3fc5` | FAIL |
 | Velocity ablation, power, gap metrics, importance (post-hoc) | `b495a48` | mechanism not supported |
 
-**Three criteria were retired or corrected during the project.**
+**Three criteria were found defective during the project. They were handled differently, and the
+difference is the point.**
 
-1. **The within-clip baseline.** Gate 4's primary criterion scored synthetic PERCLOS against each clip's
-   own percentiles. Control C showed it scores −0.24 against ground truth on *real* faces, so it measures
-   the baseline policy, not reenactment. Later criteria used production baselines, and `CLAUDE.md` now
-   forbids within-clip scoring.
-2. **The rank-based C2.** It failed Stage C over near-constant values. The confirmation run replaced it with
-   absolute-error and compression-level criteria. These were written after Stage C was seen, and Stage C
-   passes them retrospectively, so the confirmation run is recorded as a replication of an already-known
-   result, not an independent success. Stage C stays FAILED under its own rule. The old C2 was still
-   computed afterwards and would have failed harder on the confirmation data (−0.91 and −0.81), and that
-   is reported.
-3. **The QC gate's missing detection floor.** It let a clip pass on 7% face detection. The re-pilot added
-   a 0.90 floor. The first pilot's STOP stands as recorded.
+1. **The within-clip baseline: retired.** Gate 4's primary criterion scored synthetic PERCLOS against each
+   clip's own percentiles. Control C showed it scores −0.24 against ground truth on *real* faces, so it
+   measures the baseline policy, not reenactment. It was retired. Later criteria used production
+   baselines, and `CLAUDE.md` now forbids within-clip scoring.
+2. **The rank-based C2: not retired for the result it judged.** It failed Stage C over near-constant
+   values (−0.548 against a bar of |ρ| < 0.5). Stage C was not re-scored under a better criterion, and
+   **Stage C stays FAILED under its own rule.** Instead, the unchanged generator was run on fresh data: two
+   new identities and eight new drivers from new subjects, in a confirmation run pre-registered as a
+   declared deviation (`7473a6b`).
+   - That run was scored under absolute-error and compression-level criteria written after Stage C had
+     been seen. Stage C passes those criteria retrospectively.
+   - So the confirmation run is recorded as a replication on fresh data, not an independent success.
+   - The old rank C2 was computed on the confirmation data and reported rather than applied. It would have
+     failed harder there (−0.91 and −0.81).
+3. **The QC gate's missing detection floor: corrected in a new run, not retroactively.** It let a clip pass
+   on 7% face detection. The re-pilot added a 0.90 floor, and the first pilot's STOP stands as recorded.
 
 **How the stop rules were handled.** Stop rules fired at Gate 4, the retargeting test, Stage C, the QC pilot
 and the QC re-pilot:
@@ -665,22 +670,27 @@ and the QC re-pilot:
   before it ran, with the original verdict left standing. The record says so plainly. A reader can weigh
   those two runs knowing exactly what they were.
 
-**The distinction between a retirement that changes a verdict and one that changes none.**
+**Why one defective criterion was retired and the other was not.**
 
-- **The within-clip criterion is the one whose retirement changed nothing.** Gate 4 had failed its added
-  production criterion as well (0.52 against a 0.8 bar), so dropping the primary criterion left the
-  verdict exactly where it was.
-- **The same holds for the old rank C2 in Stage D.** It was computed but not applied, under a disclosed
-  reading of the pre-registration, and it would have passed anyway (−0.119).
-- **The rank C2 after Stage C is the opposite case.** Under the replacement criteria, Stage C would have
-  passed.
+- **The within-clip criterion could be retired, because retiring it changed no verdict.** Gate 4 had also
+  failed its added production criterion (0.52 against a 0.8 bar). With or without the primary criterion,
+  Gate 4 fails, so dropping it was a correction on the merits with nothing to gain.
+- **The rank C2 could not be retired for Stage C, because retiring it would have changed the verdict.**
+  Under the replacement criteria Stage C passes. Re-scoring Stage C would have turned a recorded failure
+  into a success after the data were seen. So Stage C's FAIL was left standing, and the question it raised
+  was put to fresh identities and drivers instead.
+- *For completeness:* the old rank C2 was also computed but not applied in Stage D, under a disclosed reading
+  of that pre-registration. It would have passed there (−0.119), so that choice changed no verdict either.
 
-This distinction matters because the danger in changing a criterion after seeing data is not the change
-itself. It is that the change flips an outcome in the direction the analyst hoped for. A retirement that
-leaves every verdict unchanged costs nothing in credibility, and it can be made on the merits. A
-retirement that would flip a verdict must not be allowed to do so retroactively: the old verdict stands,
-and anything run under the new criterion is labelled for what it is. The project applied both halves of
-that rule.
+The contrast matters because the danger in changing a criterion after seeing data is not the change itself.
+It is that the change flips an outcome in the direction the analyst hoped for.
+
+- A retirement that leaves every verdict unchanged costs nothing in credibility, and can be made on the
+  merits.
+- A retirement that would flip a verdict must not be allowed to do so retroactively. The old verdict
+  stands, and the question goes to new data, labelled for what that new run is.
+
+The project applied the first rule to the within-clip baseline and the second to the rank C2.
 
 **Leakage was asserted, not assumed.**
 
@@ -730,12 +740,22 @@ PERCLOS target, the 0.75 target.
 **The yawn cue is unvalidated.** Mouth motion in two-pass clips does not follow the driver (mar_p95
 Spearman −0.07). Mouth features were therefore dropped from the paired models.
 
-**External validation was attempted and not completed.**
+**External validation was not completed, for logistical reasons, not for lack of access.**
 
-- The NTHU-DDD licence request, which needs a department head's signature, was never answered
-  (`PROJECT_TRACKER.md`, blockers).
-- No NTHU-DDD analysis is in this repository, so neither a within-subject glasses comparison nor an
-  external PERCLOS validation is reported.
+- *Access was obtained.* The NTHU-DDD licence request was answered, and the dataset was obtained.
+  - It covers 36 subjects across its training, evaluation and testing splits.
+  - It has per-frame labels for drowsiness, eyes, head and mouth.
+  - Frame alignment was verified: subject 001, noglasses, sleepyCombination decodes to 2,711 frames
+    against 2,711 annotation characters (`PROJECT_TRACKER.md`, 0.2 NTHU row).
+- *Why it did not run.* The data sits on a laptop without the extraction pipeline. File transfer to the
+  compute server is blocked by the server's SSH ForceCommand configuration, so the data never reached the
+  machine where the pipeline runs. No NTHU-DDD result appears in this report.
+- *The specific analysis forgone: a within-subject glasses comparison over 18 subjects.* Each subject
+  would have been compared with themselves, with and without glasses. That is a stronger design than the
+  Phase 1 glasses axis, which compares 9 different subjects against 48 and cannot separate glasses from
+  the people wearing them.
+- *Also forgone:* an external check of the PERCLOS features on NTHU's infrared footage. NTHU's labels are
+  human judgements of state, not measurements of physical eye closure.
 - YawDD was not downloaded.
 
 **Repository privacy incident.**
