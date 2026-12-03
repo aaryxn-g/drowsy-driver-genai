@@ -3,7 +3,7 @@
 Read automatically at the start of a session in this repo. Keep it current: it is how a
 fresh session picks up context instantly.
 
-Last updated 2026-12-02.
+Last updated 2026-12-03.
 
 ## What this project is
 
@@ -58,6 +58,7 @@ in `phase1_baseline/README.md`.
 | `subgroups.py` | reference frames, ITA and annotation sheets; never guesses human labels |
 | `detector.py` | Phase 1.3 baseline detector, per video or per window, leave-one-fold-out |
 | `audit.py` | Phase 1.3 subgroup audit on logged votes: fixed collapse rules, accuracy and tracking per group |
+| `posthoc.py` | post-hoc: SD / equalized-odds gap metrics with permutation null, power simulation, permutation importance |
 
 `python -m pytest tests -q` from `phase1_baseline/` should pass clean. If it does not, fix
 that before anything else.
@@ -147,6 +148,11 @@ and tracking, but its exposure confound cannot be tested yet. Writeup: `phase1_b
 Phase 4 primary endpoint is fixed: the paired change in skin-tone gap (tracker, 2026-11-28).
 Phase 4 feature set restricted 2026-12-01 (deviation row): mouth features dropped from baseline and augmented models. Restricted baseline: 62.1% 3-class video accuracy (vs 62.9), but skin-tone gap 14.3 (vs 11.1), best group Dark (was Light), worst Medium; ITA-reliable gap 16.3 (vs 6.5). Phase 4 pairs against the restricted baseline (`detector --feature-set no_mouth`).
 Annotator 2 / κ and the ITA spot-check are still outstanding.
+POST-HOC 2026-12-03 (rules `b495a48`): (1) velocity ablation does NOT establish the velocity mechanism: label-consistency gap
+level_only −5.6 vs no_mouth −24.4, but the paired improvement CI touches 0, the gap closes because driving agreement falls, and
+no_velocity still shows −20.0. Do not claim the detector rejects synthetic clips because of eyelid velocity. (2) A 10-point macro-F1
+gap needs ~110 subjects/group for 80% power; the audit has 16-25%, so subgroup gaps are descriptive. (3) No axis's F1 gap exceeds
+its permutation null (skin tone 14.3 vs null 10.7). (4) The 62.1% is carried by eye level (group permutation −25.3 points); velocity −2.5.
 
 **Phase 2 generation has ENDED (2026-12-02).** Post-hoc label-consistency check (rule `75b3fc5`) FAILED: the restricted detector agrees with the true class on 42.8% of the 144 existing synthetic clips against 67.2% of their real drivers (HGB, −24.4 points). Eye level transfers, blink kinematics do not. The existing clips are not usable for Phase 4; the pivot is forced. The QC re-pilot (head-pose screen, detection floor 0.90, 12 drowsy-bin clips) STOPPED: drowsy-bin rejection 7/12 = 58% and mid bin 4/8, all for PERCLOS overshoot (31/32 clips over the target), detection 1.0 everywhere and no head breakage. Its pre-registration (`58fd932`) makes this final: no further generation or pilots; the project pivots. Real-data caveat: pose correction does not undo pitch; pitch_confounded 3.3/10.0/12.9% across classes.
 Phase 3 QC pilot (2026-12-01, two-pass, 36 clips): **STOP** under Guard 1. Drowsy-bin rejection 3/8 = 37.5% (> 25%); other bins 0/24. All 3 rejects on one driver, drv_04_5_t270, whose sustained down-and-sideways head pose breaks all 4 identities (detection 0.07–0.63). The gate has no detection-coverage floor. Nothing further generated; next step is the user's call. See the pilot report.

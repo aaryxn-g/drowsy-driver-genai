@@ -192,3 +192,13 @@ def test_no_mouth_feature_set_drops_exactly_the_mouth_columns():
     assert [f for f in full if f in restricted] == list(restricted)  # order preserved
     X = detector.build_features(synthetic_table(), restricted)
     assert list(X.columns) == list(restricted)
+
+
+def test_velocity_ablation_sets_partition_no_mouth():
+    sets = detector.FEATURE_SETS
+    nm, lvl, vel, novel = (set(sets[k]) for k in ("no_mouth", "level_only", "velocity", "no_velocity"))
+    assert lvl | vel <= nm and not lvl & vel
+    assert novel == nm - vel
+    assert len(lvl) == 6 and len(vel) == 4 and len(novel) == 11
+    assert set(detector.HEAD_FEATURES) <= novel
+    assert nm - lvl - vel - set(detector.HEAD_FEATURES) == {"n_long_closures_per_min"}

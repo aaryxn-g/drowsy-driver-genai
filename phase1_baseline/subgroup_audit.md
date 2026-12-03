@@ -114,11 +114,91 @@ because the model only ever sees apparent tone. It is not the same as a subject'
 tone, and the report must not describe it as if it were. "Dark" in this audit means
 "recorded dark", which may combine darker skin with a darker shot.
 
+## POST-HOC (2026-12-03): gap metrics beyond max-min
+
+Declared in `b495a48` before computing. `python -m src.posthoc gaps` → `results/posthoc_gap_metrics.csv`. These use the same votes (60 s, 3-class HGB, seeds 0-4
+pooled) and the same within-group subject bootstrap (2000 draws, seed 0). The max-min values and CIs reproduce `subgroup_audit.csv`
+exactly. **SD** is the SD of group macro F1 (ddof 0); for 2-group axes it is max-min / 2 and adds nothing. The **equalized-odds gap**
+is the maximum, over the three classes treated one-vs-rest, of the larger of the TPR range and the FPR range across groups. The **null** column shuffles
+group labels across subjects (2000 permutations) and gives the mean the statistic reaches by chance at these group sizes,
+with p = P(null ≥ observed).
+
+Restricted (no_mouth) detector, the Phase 4 baseline. Points [95% CI]; null mean; p:
+
+| Axis (groups) | Max-min macro F1 | SD of group F1 | Equalized-odds gap |
+|---|---|---|---|
+| Skin tone (Dark 26 / Light 15 / Medium 17) | 14.3 [4.3, 32.6]; null 10.7; p 0.25 | 5.8 [1.9, 13.9]; null 4.6; p 0.28 | 19.1 [16.0, 52.3]; null 25.6; p 0.78 |
+| Skin tone, ITA-reliable (15 / 7 / 10) | 16.3 [5.5, 43.1]; null 15.0; p 0.39 | 6.7 [2.4, 18.3]; null 6.4; p 0.42 | 32.1 [24.4, 72.7]; null 35.2; p 0.54 |
+| Age (18-25 15 / 26+ 43) | 10.0 [0.8, 22.7]; null 6.5; p 0.22 | 5.0 | 33.7 [14.4, 56.3]; null 18.0; p 0.04 |
+| Gender presentation (F 9 / M 51) | 2.5 [0.3, 21.2]; null 8.0; p 0.81 | 1.2 | 30.1 [14.2, 62.4]; null 21.6; p 0.18 |
+| Glasses (9 / 48) | 3.3 [0.4, 30.3]; null 7.7; p 0.74 | 1.6 | 27.3 [13.4, 58.6]; null 21.7; p 0.27 |
+
+The full-feature batch is in the CSV: skin tone 11.1 / 4.7 / 16.9, age 9.6 / 4.8 / 21.2, gender 3.9 / 2.0 / 12.3, glasses 1.7 / 0.8 / 16.4.
+
+**How to read this.**
+- **No macro-F1 gap on any axis exceeds what random group assignment produces.** The headline skin-tone gap of 14.3 sits against a
+  null mean of 10.7 (p 0.25). On the ITA-reliable subset the gap is 16.3 against a null of 15.0. The upward bias of max-min is visible here: with
+  groups of 7-26 subjects, about 11-15 points of "gap" is expected from noise alone.
+- **The equalized-odds point estimate often sits at or below its own bootstrap CI.** For example, skin tone gives 19.1 [16.0, 52.3]. A range-of-rates statistic
+  is pushed upward by resampling, so the CI is only a range, not a test. Use the permutation p instead.
+- **Screening signals, not findings.** There are about 60 class-level components across axes and batches, so a few p < 0.05 are
+  expected by chance. On the restricted model: age's EO gap is low_vigilant recall, 76% (18-25) vs 42% (26+), component
+  p 0.018. Gender presentation's is alert recall, **64% for the 9 women vs 95% for men** (p 0.009): alert women are flagged as
+  fatigued, i.e. false alarms. Glasses: **44% of non-alert videos from the 9 glasses wearers are called alert** vs 17% (alert
+  FPR range p 0.024): missed fatigue. Both rest on 9 subjects. They are safety-relevant and belong in the Phase 6 false-alarm analysis
+  (6.3) as hypotheses to check, not as established gaps. None of them appears in the full-feature model at p < 0.05, so the restriction may matter.
+
+## POST-HOC (2026-12-03): statistical power
+
+`python -m src.posthoc power` → `results/posthoc_power.csv`. Nothing parametric. Each simulated subject is one of the 60 real
+subjects' pooled-seed confusion matrices from the restricted batch (3 videos × 5 seeds), drawn with replacement. Weights are tilted
+exponentially on per-subject accuracy until the two populations' macro F1 differ by the target. Each simulated study is tested with a two-sided
+subject-level permutation test (500 permutations, α 0.05), over 1000 studies per cell. Null check: type I error 0.049 (n 15) and 0.058 (n 60).
+
+| Subjects per group | 10 | 15 | 20 | 26 | 30 | 40 | 50 | 60 | 80 | 100 | 130 | 160 | 200 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Power, 10-point gap | .11 | .16 | .20 | .25 | .28 | .37 | .46 | .52 | .62 | .76 | .87 | .92 | .97 |
+| Power, 15-point gap | .25 | .32 | .38 | .51 | .57 | .69 | .81 | .89 | .95 | .98 | 1.0 | 1.0 | 1.0 |
+
+- **A 10-point macro-F1 gap needs about 110 subjects per group for 80% power** (interpolated between 100 at 0.76 and 130 at 0.87). A
+  15-point gap needs about 50. The SD of the observed gap is 9.7 points at 15 per group and 4.6 at 60.
+- **At the audit's actual sizes the power is 16-25%.** A minority of 9 against 51 (gender, glasses) has 17% power. Growing the
+  minority alone saturates: 200 against 51 still reaches only 68%.
+- **Consequence:** the Phase 1.3 audit cannot distinguish a 10-point subgroup gap from zero, so its gaps are descriptive. The
+  Phase 4 primary endpoint (paired change in the skin-tone gap) pairs the same subjects, which removes between-subject variance from the
+  *change*. That design is better than this two-sample case, but it is not covered by this simulation and should get its own
+  before Phase 4 claims a reduction.
+- Caveats: resampling 60 subjects cannot represent heterogeneity beyond them. The tilt is one way to build an alternative.
+  The test is two groups; a max-min over three groups would need more.
+
+## POST-HOC (2026-12-03): which features carry the 62.1%
+
+`python -m src.posthoc importance` → `results/posthoc_permutation_importance.csv`. Restricted HGB, the same leave-one-fold-out models
+as the logged baseline (base video accuracy reproduces 62.1%). Each feature, or group of features permuted jointly, is shuffled within each held-out
+fold's windows; 10 repeats × 5 seeds. Values are the drop in majority-vote video accuracy, mean ± SD over the 50 repeats.
+
+| Permuted | Δ video acc. | Δ video macro F1 | Δ window macro F1 | Share of repeats with a drop |
+|---|---|---|---|---|
+| **Eye-level group** (6) | **25.3 ± 2.8** | 24.5 | 18.0 | 1.00 |
+| mean_openness | 8.2 ± 2.4 | 6.9 | 7.0 | 1.00 |
+| perclos80_mean | 6.0 ± 2.0 | 5.4 | 5.2 | 1.00 |
+| mean_blink_duration_s | 2.7 ± 1.4 | 2.7 | 0.7 | 0.96 |
+| Velocity group (4) | 2.5 ± 2.1 | 3.5 | 4.0 | 0.84 |
+| every other single feature | −0.8 to 1.7 | | | 0.26-0.76 |
+| Head/framing group (4) | −0.6 ± 2.1 | −0.2 | −0.3 | 0.34 |
+| total_closure_s_per_min | **−2.9 ± 2.0** | −3.2 | −0.1 | 0.04 |
+
+- **The 62.1% is carried by eye level, mostly mean openness and PERCLOS80.** Within the level group the features are correlated, so single-feature drops understate it. The group drop (25.3, close to taking the detector to chance) is the number to cite.
+- The velocity group adds about 2.5 points. The head/framing group adds nothing measurable.
+- Permuting `total_closure_s_per_min` *raises* accuracy in 96% of repeats. It appears to hurt held-out accuracy. That is a candidate for
+  removal, but removing it now would be tuning on the test folds, so it stays.
+- Consistent with this, the level_only set alone scores **63.4%** [57.3, 69.3] 3-class video accuracy (batch `20261203T171943Z-ef8eff`),
+  velocity-only 50.0%, no_velocity 61.0%.
+
 ## Open items
 
 - Annotator 2, κ on age, gender presentation and glasses, and the blind ITA spot-check.
 - An exposure proxy that does not depend on skin (background L*), to separate lighting from
   tone.
-- Std-dev and equalized-odds gap metrics.
 - `subgroups.py` should read video through `video.OrientedVideo`. No ITA bias from rotation is
   visible, but the invariant still stands.

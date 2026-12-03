@@ -627,7 +627,61 @@ PERCLOS family, which transfers. The logreg result is not deciding, and its base
 so it does not rescue the clips. It does locate the problem: the generator reproduces how closed the eyes are, but not
 how they move.
 
+> **Weakened 2026-12-03 by the post-hoc velocity ablation below.** The feature-level transfer measurements in this
+> paragraph stand. The inference that HGB fails *because* it depends on eyelid velocity does not: removing the velocity
+> features leaves the gap at −20.0, permuting them costs the detector 2.5 points, and the level-only gap shrinks mainly
+> because driving agreement falls, not because synthetic agreement rises.
+
 **Under the pre-declared rule this is a FAIL:** the clips do not carry their labels as the real footage does. The pivot is forced, and
 this goes into the write-up as supporting evidence for the negative result.
 
 Files: `results/label_consistency_{verdict.json,clips.csv,drivers.csv}`. Code: `gen/label_consistency.py`.
+
+# POST-HOC velocity ablation (2026-12-03): mechanism NOT established
+
+**Post hoc. No gate is re-tested, Phase 2 generation stays ended, nothing was generated.** Definitions and reading
+rule committed in `b495a48` (tracker row 2026-12-03) before anything was computed. The label-consistency check above was rerun
+with only the detector's feature set changed, on the same 144 clips and 34 driving cuts (features as committed in
+`label_consistency_{clips,drivers}.csv`). The no_mouth row reproduces the committed −24.4 exactly (asserted). Gap CIs come from 5000 bootstrap resamples of
+driving clips.
+
+- **level_only** (6 features): the PERCLOS family, mean openness, total closure per minute, microsleeps per minute.
+- **velocity** (4 features): closing speed, reopening speed, blink duration, blink rate.
+- **no_velocity** (11 features): no_mouth minus velocity. This set keeps the head and framing features and long closures.
+
+**Prediction under test:** level_only shows a much smaller synthetic-minus-driving gap than no_mouth's −24.4. **Rule (HGB):** the mechanism is
+SUPPORTED only if (1) the level_only gap is >= −10; (2) the 95% CI of (level_only gap − no_mouth gap) lies above 0; and (3) level_only real
+3-class video accuracy is >= 45%.
+
+| Feature set | Real 3-class video acc. (LOFO, HGB) [95% CI] | Synthetic agreement | Driving agreement (paired) | Gap [95% CI] | Gap − no_mouth gap [95% CI] |
+|---|---|---|---|---|---|
+| no_mouth (15) | 62.1 [56.0, 68.3] | 42.8 | 67.2 | **−24.4** [−39.6, −8.2] | — |
+| **level_only (6)** | **63.4** [57.3, 69.3] | 41.4 | 46.9 | **−5.6** [−22.9, +13.0] | +18.9 [0.0, +39.0] |
+| velocity (4) | 50.0 [44.8, 55.5] | 34.7 | 30.6 | +4.2 [−14.7, +21.9] | +28.6 [+4.3, +52.7] |
+| no_velocity (11) | 61.0 [54.4, 66.9] | 41.5 | 61.5 | **−20.0** [−36.3, −1.6] | +4.4 [−6.2, +15.6] |
+| *logreg, not deciding:* no_mouth / level_only / velocity / no_velocity | 56.6 / 56.6 / 40.1 / 56.6 | 52.1 / 48.6 / 27.1 / 51.4 | 54.2 / 51.4 / 45.1 / 51.4 | −2.1 / −2.8 / −18.1 / 0.0 | |
+
+**Verdict under the declared rule: NOT SUPPORTED.** Criterion 1 passes (−5.6) and criterion 3 passes (63.4%). Criterion 2 fails: the
+paired improvement is +18.9 points, but its CI lower bound is 0.0, so it does not lie above 0. Read literally, the result is
+borderline. Read substantively, the case is weaker than that, for three reasons:
+
+1. **The gap closes from the wrong side.** Synthetic agreement barely moves (42.8 → 41.4). Driving agreement falls (67.2 → 46.9). Level
+   features do not make the synthetic clips carry their labels better. They make the detector worse on these 34 single 60 s driving cuts, even though
+   its full-video majority-vote accuracy is unchanged (63.4%). By class, the level_only gap is still −21.7 on alert clips.
+2. **Removing velocity does not remove the gap.** no_velocity, which drops exactly the features said to be at fault, still shows −20.0
+   [−36.3, −1.6]; its improvement over no_mouth is +4.4 [−6.2, +15.6]. If velocity carried the failure, this row would close.
+3. **The detector barely uses velocity** (permutation importance, Phase 1 `results/posthoc_permutation_importance.csv`): permuting the four
+   velocity features together costs 2.5 ± 2.1 points of video accuracy. Permuting the six level features together costs 25.3 ± 2.8 points.
+
+The velocity-only row is uninformative: its driving agreement is 30.6%, below chance, so a near-zero gap there is two near-chance numbers. Its HGB
+seeds are identical because sklearn rounds max_features × 4 = 3.2 up to 4, which leaves nothing for the seed to randomise.
+
+**What section "Why the two models disagree" can still say.** It can still say that blink kinematics transfer poorly at the feature level (closing speed ρ 0.24, reopening
+ρ 0.11), as measured. It can no longer say that this is *why* the HGB detector rejects the synthetic labels. What differs between
+no_velocity (−20.0) and level_only (−5.6) is the four head/framing features plus long closures. That makes them the next candidate, but
+**it is a new post-hoc hypothesis, not tested here**, and it must not be written up as a finding. The negative result for Phase 2 stands
+regardless. Under every other feature set, synthetic agreement is 41–43% (HGB) or 49–52% (logreg), against 33% chance. No set makes the clips usable as labelled training data.
+
+Files: `results/velocity_ablation_{label_consistency.csv,verdict.json}`. Code: `gen/velocity_ablation.py`. Real-data runs: Phase 1
+`results/detector_window_runs.csv`, batches `20261203T171858Z-2b3a53` (no_mouth), `…171943Z-ef8eff` (level_only),
+`…172022Z-50dfe4` (velocity), `…172059Z-771f07` (no_velocity).

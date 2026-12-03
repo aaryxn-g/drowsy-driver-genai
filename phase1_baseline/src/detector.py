@@ -80,6 +80,21 @@ FEATURE_SETS = {
     "full": FEATURES,
     "no_mouth": tuple(f for f in FEATURES if f not in MOUTH_FEATURES),
 }
+# POST-HOC velocity ablation (tracker 2026-12-03, declared before computing). Subsets of
+# no_mouth. Eye LEVEL transfers to LivePortrait clips; eyelid VELOCITY does not.
+# n_long_closures_per_min belongs to neither named group and stays only in no_velocity.
+LEVEL_FEATURES = ("perclos80_mean", "perclos80_max", "perclos70_mean", "mean_openness",
+                  "total_closure_s_per_min", "n_microsleeps_per_min")
+VELOCITY_FEATURES = ("mean_closing_speed", "mean_reopening_speed", "mean_blink_duration_s",
+                     "blink_rate_per_min")
+HEAD_FEATURES = ("pitch_std", "pitch_centered_std", "nose_y_drift", "face_scale_drift")
+FEATURE_SETS["level_only"] = tuple(f for f in FEATURE_SETS["no_mouth"] if f in LEVEL_FEATURES)
+FEATURE_SETS["velocity"] = tuple(f for f in FEATURE_SETS["no_mouth"] if f in VELOCITY_FEATURES)
+FEATURE_SETS["no_velocity"] = tuple(f for f in FEATURE_SETS["no_mouth"]
+                                    if f not in VELOCITY_FEATURES)
+for _name, _want in (("level_only", LEVEL_FEATURES), ("velocity", VELOCITY_FEATURES)):
+    if set(FEATURE_SETS[_name]) != set(_want):  # pragma: no cover - guards renames
+        raise RuntimeError(f"{_name} lost a column: {set(_want) - set(FEATURE_SETS[_name])}")
 
 # Never model inputs. The selection below is a whitelist, so anything not listed
 # above is already out; this list exists so the reasons are written down and the
