@@ -685,3 +685,24 @@ regardless. Under every other feature set, synthetic agreement is 41–43% (HGB)
 Files: `results/velocity_ablation_{label_consistency.csv,verdict.json}`. Code: `gen/velocity_ablation.py`. Real-data runs: Phase 1
 `results/detector_window_runs.csv`, batches `20261203T171858Z-2b3a53` (no_mouth), `…171943Z-ef8eff` (level_only),
 `…172022Z-50dfe4` (velocity), `…172059Z-771f07` (no_velocity).
+
+# EXPLORATORY failure-mode analyses (2026-12-03): descriptive, not pre-registered, not tests
+
+Run after the velocity ablation, to see whether a simple mechanism was visible. Inputs are the committed label-consistency tables;
+nothing was generated or retrained. Code: `gen/exploratory_failure_modes.py`. Outputs: `results/exploratory_failure_modes.json`,
+`exploratory_feature_shift.csv`, `exploratory_overshoot_clips.csv`.
+
+**Two opposite failure modes, separated by configuration.**
+- Uncalibrated clips (Gate 4 pilot, retarget; 40) never close the eyes. On true-drowsy clips, PERCLOS sits 0.395 below the driver
+  (0 of 15 above it), and 92.0% of predictions are alert against 33.3% for the drivers.
+- Calibrated clips (104) overshoot, and predictions skew drowsy. The ordinal skew is +0.12, against −0.13 for the drivers. True
+  low_vigilant clips are called drowsy 54.0% of the time against 28.0%.
+- Pooled, these two modes looked like a paradox: clips measuring more closed yet classifying as less drowsy. Splitting by stage
+  dissolves it.
+
+**Mean openness opposite to PERCLOS: not supported.** Openness is above the driver on 0 of 36 QC re-pilot clips. Across all
+144 clips, Spearman(Δopenness, ΔPERCLOS80) is −0.61, so the two shifts move together.
+
+**Per-clip overshoot against per-clip prediction shift (calibrated only): not established.** Spearman +0.06 [−0.20, +0.31],
+resampling 34 driving subjects. By true class: alert +0.46, low_vigilant +0.40, drowsy +0.24, and every CI includes 0. True-alert clips
+shift most (+0.68 classes) while barely overshooting (+0.009). That is the open question carried into the final report.

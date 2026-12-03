@@ -79,6 +79,8 @@ so nothing gets lost between sessions. Each phase folder has its own README with
 - [ ] 2.P Decide after Gate 4: tuning round (eye retargeting first?) or another generator; whether the primary criterion stands, given the control shows it cannot pass
 - [ ] 2.P Full run: exclude driver `drv_15_0` (leans far back; output broken for all identities). Per-identity baseline from a dedicated alert-driven clip, falling back to pooling, recorded per identity; bin identities by measured ITA, not prompt
 - [x] 3.QC (2026-12-03) **POST-HOC velocity ablation of the label-consistency check (rule `b495a48`): mechanism NOT SUPPORTED.** HGB gap (synthetic − paired driving): no_mouth −24.4 (reproduced), level_only **−5.6** [−22.9, 13.0], velocity +4.2, no_velocity **−20.0** [−36.3, −1.6]. Criteria 1 (≥ −10) and 3 (level_only real accuracy 63.4% ≥ 45%) pass; criterion 2 fails: level − no_mouth = +18.9 [0.0, 39.0], CI not above 0. Substantively worse: level_only closes the gap because driving agreement falls (67.2 → 46.9), not because synthetic rises (42.8 → 41.4); removing velocity leaves −20.0; the detector loses only 2.5 points when velocity is permuted. The report's velocity inference is weakened in `pilot_report.md`. Head/framing features are a new untested post-hoc hypothesis. Phase 2 stop unaffected — `phase2_generator/pilot/results/velocity_ablation_*`
+- [x] 3.QC (2026-12-03) **EXPLORATORY (descriptive, not pre-registered), failure modes:** uncalibrated clips undershoot (true-drowsy PERCLOS −0.395 vs driver, 92% called alert); calibrated clips overshoot and skew drowsy (true low_vigilant called drowsy 54% vs 28%). Pooling them produced an apparent paradox. Mean openness is above the driver on 0/36 re-pilot clips (shifts correlate −0.61 over 144), so the opposite-shift mechanism is not supported. Per-clip overshoot vs prediction shift, calibrated: Spearman +0.06 [−0.20, 0.31] (driving-subject bootstrap), link not established. Open question: true-alert clips shift +0.68 while overshooting only +0.009 — `phase2_generator/pilot/results/exploratory_*`
+- [x] 1.3 (2026-12-03) **EXPLORATORY: 8 of 60 subjects show no PERCLOS80 increase when drowsy** (06 15 19 27 36 54 57 60). Eye-level features carry no signal for them; reopening speed is the only feature with a moderate cohort effect (d_z −0.59) that keeps a substantial one in the 8 (−0.37, 6/8). The restricted detector gets 0/40 of their drowsy-video votes right (67.5% called alert); overall 42.5% vs 65.1% for the other 52 — `phase1_baseline/results/exploratory_perclos_nonresponders.csv`, `exploratory_nonresponder_accuracy.csv`
 
 ## Phase 3 — Synthetic dataset construction
 - [ ] Untargeted (distribution-matched) synthetic batch generated
@@ -110,7 +112,7 @@ so nothing gets lost between sessions. Each phase folder has its own README with
 ## Phase 7 — Consolidation, ablations, writeup
 - [ ] Ablations run (generator choice, targeted vs untargeted, architecture choice)
 - [ ] Reproducibility pass (fixed seeds, frozen splits, one clean end-to-end re-run)
-- [ ] Final report written
+- [x] Final report written (2026-12-03) — `phase7_writeup/report.md`, figures from committed results via `phase7_writeup/make_figures.py`. Phase 4 not run: the pivot ended generation; the report states the negative result
 - [ ] Deliverables packaged (model, dataset, datasheet, charts, code)
 
 ---
