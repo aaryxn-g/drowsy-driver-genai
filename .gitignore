@@ -1,4 +1,9 @@
 # Datasets. Never commit these: UTA-RLDD alone is 111 GB.
+#
+# Extension patterns are listed in both cases on purpose. Windows git defaults to
+# core.ignorecase=true so "*.mov" also catches "0.MOV" there, but the GPU server is
+# Linux where it does not. UTA-RLDD ships a mix of .mov, .MOV and .mp4 straight off
+# participants' phones, so a single-case pattern protects the laptop and nothing else.
 data/
 */data/raw/
 */data/frames/
@@ -7,10 +12,39 @@ data/
 **/NTHU*/
 **/YawDD*/
 **/FFHQ*/
+
+# The folder the manually downloaded folds were unzipped into. Named explicitly
+# because the directory itself must be ignored, not just the videos inside it.
+downloaded datasets/
+downloaded dataset/
+
 *.mp4
+*.MP4
 *.avi
+*.AVI
 *.mov
+*.MOV
 *.mkv
+*.MKV
+*.m4v
+*.M4V
+*.zip
+*.ZIP
+*.7z
+*.tar
+*.tar.gz
+
+# NTHU-DDD. Licensed, no redistribution. The whole tree is excluded, not just the
+# videos: the per-frame annotation files are .txt and 1,505 of them sit inside this
+# repo. Annotations are licensed data exactly as the footage is.
+Training_Evaluation_Dataset/
+Testing_Dataset/
+**/NTHU-DDD/
+**/Training Dataset/
+**/Evaluation Dataset/
+**/test_label_txt/
+*.avi
+*.AVI
 
 # Personal documents. The signed licence agreement contains a home address
 # and a signature image, so it stays off any remote.
@@ -22,8 +56,6 @@ data/
 server_report.txt
 setup_report.txt
 **/results/*.csv
-# ...except the results CSVs themselves: small, and the only record of what was run.
-!**/results/*.csv
 **/charts/*.png
 **/*.meta.json
 phase3_synthetic_dataset/raw/*
@@ -51,21 +83,3 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
-
-# ---------------------------------------------------------------------------
-# REAL PARTICIPANTS' FACES: never committed, in any form.
-# This repo must never carry data derived from real participants' faces: images or contact
-# sheets of UTA-RLDD (or any other dataset's) subjects, driving crops, LivePortrait motion
-# templates (.pkl, which encode a real subject's facial motion), or per-frame landmark/feature
-# tables. UTA-RLDD's terms forbid redistribution, and the repo stays private regardless.
-# Contact sheets for annotation live outside the repo, in ~/aaryan_drowsy_private/.
-# Aggregate statistics and model metrics are fine.
-**/annotation_sheets/
-docs/annotation/
-*.pkl
-**/frames/
-**/driving/*.mp4
-**/driving/segments/
-**/calibration/driving/
-**/templates/*.pkl
-**/per_frame/
