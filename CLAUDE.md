@@ -3,7 +3,7 @@
 Read automatically at the start of a session in this repo. Keep it current: it is how a
 fresh session picks up context instantly.
 
-Last updated 2026-12-03.
+Last updated 2026-12-05.
 
 ## What this project is
 
@@ -59,6 +59,8 @@ in `phase1_baseline/README.md`.
 | `detector.py` | Phase 1.3 baseline detector, per video or per window, leave-one-fold-out |
 | `audit.py` | Phase 1.3 subgroup audit on logged votes: fixed collapse rules, accuracy and tracking per group |
 | `posthoc.py` | post-hoc: SD / equalized-odds gap metrics with permutation null, power simulation, permutation importance |
+| `nthu_manifest.py` | NTHU-DDD scanner, separate from `manifest.py`; asserts annotation length == DECODED frames |
+| `nthu_analysis.py` | NTHU glasses effect (paired over 18 subjects) and external PERCLOS validation |
 
 `python -m pytest tests -q` from `phase1_baseline/` should pass clean. If it does not, fix
 that before anything else.
@@ -91,6 +93,13 @@ instead. See `phase0_scoping/data_budget.md`.
 one subgroup, that is a distinct finding from the detector being inaccurate, and it must
 not hide inside an accuracy number.
 
+**NTHU-DDD is licensed and must not be redistributed.** Only per-video AGGREGATE features and
+statistics are committed, the same standard as UTA-RLDD: no videos, no frames, no per-frame tables,
+no annotation files. `.gitignore` covers `Training_Evaluation_Dataset/`, `Testing_Dataset/` and the
+1,505 annotation `.txt` files; verify with `git check-ignore` on a real file before staging.
+NTHU's annotation channels are one character per frame, and the mouth channel is `1` = Yawning,
+`2` = Talking & Laughing, the opposite of what the other channels suggest by analogy.
+
 **Nothing derived from real participants' faces is ever committed, and the repo stays private
 regardless.** That means no participant images or contact sheets, no driving crops, no LivePortrait
 `.pkl` motion templates, and no per-frame landmark tables. Annotation contact sheets live in
@@ -121,9 +130,11 @@ UTA-RLDD is primary: 60 subjects, 180 videos, roughly 30 hours, colour, real (no
 drowsiness, five official folds. The published baseline on those folds is **65.2% video
 accuracy** (Ghoddoosian et al., CVPRW 2019); human observers scored 57.8%.
 
-Also: YawDD (yawn cues, real in-car colour), NTHU-DDD (night IR and glasses stress test,
-official licence only; obtained, on a laptop, not yet transferred: server SSH ForceCommand blocks file transfer), FFHQ (identity pool, CC BY-NC-SA 4.0, which
-forces the synthetic release licence), FairFace (demographic labelling).
+Also: YawDD (yawn cues, real in-car colour, not downloaded), NTHU-DDD (official licence; held on the
+LAPTOP only, since the server's SSH ForceCommand blocks file transfer, so its analysis runs there.
+Day `noglasses`/`glasses` analysed 2026-12-05; night scenarios, 15 fps, still unused), FFHQ
+(identity pool, CC BY-NC-SA 4.0, which forces the synthetic release licence), FairFace
+(demographic labelling).
 
 CelebA and DMD are not used. Never use NTHU-DDD Kaggle mirrors: frames only, no subject
 IDs, unknown licence, and they breach NTHU's no-redistribution term.
@@ -153,6 +164,18 @@ level_only −5.6 vs no_mouth −24.4, but the paired improvement CI touches 0, 
 no_velocity still shows −20.0. Do not claim the detector rejects synthetic clips because of eyelid velocity. (2) A 10-point macro-F1
 gap needs ~110 subjects/group for 80% power; the audit has 16-25%, so subgroup gaps are descriptive. (3) No axis's F1 gap exceeds
 its permutation null (skin tone 14.3 vs null 10.7). (4) The 62.1% is carried by eye level (group permutation −25.3 points); velocity −2.5.
+
+**NTHU-DDD external validation DONE 2026-12-05 (pre-registered `54925a8`), report Section 4.** Ran on the
+laptop, not the server. 72 videos, 18 subjects x noglasses/glasses x sleepy/nonsleepy, 213,158 frames;
+all four annotation channels match the decoded frame count on all 72. IR tracking is the binding limit:
+detection 75.4% vs >=97.9% on UTA-RLDD, 25/72 videos below the 0.70 flag, 32.7% of 10 s windows dropped.
+PERCLOS validates externally: within-unit Spearman vs NTHU's human drowsiness label, median 0.653, 35/36
+units and 18/18 subjects positive. It validates a DROWSINESS INDICATOR, not a closure measure: NTHU's
+labels are state judgements and its drowsiness is acted. Glasses, paired within subject: EAR span -0.074
+and drowsy PERCLOS -0.161 (both p 0.0028, Bonferroni-surviving) while detection rate is unchanged
+(p 0.325), so the axis degrades through amplitude loss that a detection-rate metric misses. Exploratory:
+the alert/drowsy detection gap is a scripted "looking aside" artefact (rho -0.81 within non-drowsy
+videos), not a drowsiness effect. Phase 5 night-IR remains undone.
 
 **Final report written 2026-12-03: `phase7_writeup/report.md`** (figures: `phase7_writeup/make_figures.py`). Exploratory, not tests: two opposite failure modes by configuration (uncalibrated undershoot, calibrated overshoot skewing drowsy); per-clip overshoot does not predict misclassification (+0.06 [−0.20, 0.31]); 8 of 60 subjects show no PERCLOS rise and get 0/40 drowsy votes right.
 **Phase 2 generation has ENDED (2026-12-02).** Post-hoc label-consistency check (rule `75b3fc5`) FAILED: the restricted detector agrees with the true class on 42.8% of the 144 existing synthetic clips against 67.2% of their real drivers (HGB, −24.4 points). Eye level transfers, blink kinematics do not. The existing clips are not usable for Phase 4; the pivot is forced. The QC re-pilot (head-pose screen, detection floor 0.90, 12 drowsy-bin clips) STOPPED: drowsy-bin rejection 7/12 = 58% and mid bin 4/8, all for PERCLOS overshoot (31/32 clips over the target), detection 1.0 everywhere and no head breakage. Its pre-registration (`58fd932`) makes this final: no further generation or pilots; the project pivots. Real-data caveat: pose correction does not undo pitch; pitch_confounded 3.3/10.0/12.9% across classes.

@@ -69,7 +69,11 @@ ANNOTATION_CHANNELS = ("drowsiness", "eye", "head", "mouth")
 #   drowsiness  0 non-drowsy, 1 drowsy
 #   eye         0 stillness,  1 sleepy-eyes
 #   head        0 stillness,  1 nodding, 2 looking aside
-#   mouth       0 stillness,  1 talking or laughing, 2 yawning
+#   mouth       0 stillness,  1 YAWNING, 2 TALKING or laughing
+# The mouth order is the one NTHU's README gives, and it is the opposite of the
+# order the eye/head channels would suggest by analogy. Checked against the README
+# after an earlier version had 1 and 2 swapped, which labelled the nonsleepy videos
+# 61% "yawning" when that was the scripted talking and laughing.
 CHANNEL_ALPHABET = {
     "drowsiness": set("01"),
     "eye": set("01"),

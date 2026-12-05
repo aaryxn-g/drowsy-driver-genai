@@ -17,7 +17,7 @@ Three labels are used throughout and mean exactly this:
 
 The project asked whether synthetic face video, made by reenacting real drowsy drivers onto
 demographically varied synthetic identities, could narrow the demographic accuracy gaps of a fatigue
-detector trained on small, imbalanced real data. It produced two results.
+detector trained on small, imbalanced real data. It produced two results, plus one external check.
 
 **First, a working baseline whose subgroup gaps cannot be distinguished from chance.**
 
@@ -41,11 +41,25 @@ detector trained on small, imbalanced real data. It produced two results.
   - per-clip PERCLOS overshoot.
 - The loss is robust and its cause is unidentified.
 
-The project therefore ends without a Phase 4 retraining sweep. It establishes three things:
+**Third, the PERCLOS features validate externally, on infrared, against an independent annotator.**
+
+- The unchanged pipeline was run over 72 NTHU-DDD videos, 18 subjects recorded both with and without
+  glasses. Windowed PERCLOS80 agrees with NTHU's human drowsiness labels in 35 of 36 recording units
+  and 18 of 18 subjects (median within-unit Spearman 0.65).
+- It validates PERCLOS as a drowsiness indicator, not as a measure of eye closure: NTHU's labels are
+  human judgements of state, and its drowsiness is acted.
+- Paired within subject, glasses weaken the signal without lowering the detection rate: the measured
+  eye-openness span shrinks 28% and drowsy-video PERCLOS falls 0.161. A fairness axis can therefore
+  degrade through amplitude loss while a detection-rate fairness metric stays flat.
+- Infrared tracking is the binding limit: 75.4% detection against 97.9% or better on UTA-RLDD.
+
+The project therefore ends without a Phase 4 retraining sweep. It establishes four things:
 
 - driver fidelity on the measured cue is not sufficient for label consistency;
 - a 60-subject dataset cannot establish the subgroup gap the method was meant to close;
-- something about calm synthetic faces reads as drowsy to the detector, and it is not eye closure.
+- something about calm synthetic faces reads as drowsy to the detector, and it is not eye closure;
+- the eye-closure feature itself transfers to an unseen dataset and sensor, so the failure above is
+  not a failure of the measurement.
 
 ---
 
@@ -72,7 +86,7 @@ in `PROJECT_TRACKER.md`):
 - **A per-subject openness baseline taken from the subject's alert video.** Each subject's open and closed
   EAR reference is taken from their alert recording and reused for all three of their videos. A
   within-video percentile would rescale drowsiness away, because a drowsy video may never contain a fully
-  open eye. Section 4.1 shows the cost of getting this wrong: on real faces, a within-clip baseline scores
+  open eye. Section 5.1 shows the cost of getting this wrong: on real faces, a within-clip baseline scores
   Spearman −0.24 against ground truth.
 - **Undetected frames are NaN.** They are never dropped, which would compress the timeline and corrupt
   durations, and never counted as closed, which would turn a tracking failure into a drowsy driver.
@@ -142,7 +156,7 @@ batches `20261201T114013Z-c7cf5e` (full) and `20261201T114015Z-6ea114` (restrict
 - The per-video detector's CI does not contain it.
 - The windowed detectors sit above the 57.8% human figure, but their CIs reach below it.
 - The restricted feature set drops the three mouth features. It became the Phase 4 baseline on 2026-12-01,
-  for a reason given in Section 4.4. It costs 0.8 points of accuracy.
+  for a reason given in Section 5.4. It costs 0.8 points of accuracy.
 
 ### 2.5 Eight subjects whose eyes do not show their drowsiness (exploratory)
 
@@ -356,7 +370,167 @@ Face detection is at least 97.9% in every gap-eligible group (`phase1_baseline/s
 
 ---
 
-## 4. Synthesis: the generator, as it happened
+## 4. External validation on NTHU-DDD
+
+*Pre-registered in `PROJECT_TRACKER.md`, decision row 2026-12-05, committed as `54925a8` before
+any feature was aggregated and before any statistic was computed. Code: `phase1_baseline/src/nthu_manifest.py`
+and `src/nthu_analysis.py`. Results: `phase1_baseline/results/nthu_*.csv`. Nothing NTHU-derived is
+committed beyond aggregate features and the statistics below.*
+
+Every number in Sections 2 and 3 comes from UTA-RLDD, scored against the labels the features were
+built on. This section is the one external check the project was able to run: an independent
+dataset, an independent human annotator, and a sensor the pipeline was never validated for.
+
+**Scope, fixed in advance.** NTHU-DDD Training Dataset, scenarios `noglasses` and `glasses`,
+videos `sleepyCombination.avi` and `nonsleepyCombination.avi`: 18 subjects x 2 scenarios x 2 videos
+= **72 videos, 213,158 frames, 118 minutes** of 640x480 active-infrared footage at 29.1 to 30.5 fps.
+The night, nightglasses and sunglasses scenarios, the other two video names, the Evaluation Dataset
+and the Testing_Dataset are out of scope and were not examined. The **unchanged** Phase 1 extractor
+ran over all 72; `manifest.py` was not touched, and a separate `nthu_manifest.py` handles the layout.
+
+**Frame alignment was asserted, not assumed.** NTHU's annotations are one character per frame with
+no separator, so a file one character short is not a parse error: it is a label track slid against
+the video, and every correlation below would still compute. Each of the four channels was required
+to hold exactly as many characters as the video **decodes** frames, not as many as the container
+declares. All 72 videos passed on all four channels: 213,158 frames against 213,158 characters.
+Nothing was truncated or padded.
+
+### 4.1 Tracking first, because it governs everything after it
+
+NTHU is active infrared and this pipeline was validated only on colour, so the pre-registration
+fixed that detection rate is reported before any correlation and decides how the rest may be read.
+
+| | detection rate |
+|---|---|
+| Overall, frame-weighted over 213,158 frames | **75.4%** |
+| UTA-RLDD, for comparison (every gap-eligible group) | 97.9% or better |
+| NTHU non-drowsy videos | 60.1% |
+| NTHU drowsy videos | 91.3% |
+| Per video, range | 10.6% to 100% |
+| Videos below the 70% flag | **25 of 72** |
+| Units below the 70% flag | 12 of 36 |
+| 10 s windows dropped below 70% coverage | **431 of 1,319 (32.7%)** |
+
+Median unit detection is 77.9%, above the pre-registered 0.70 floor, so Analysis 2 is reported as a
+validation rather than as unreliable. That threshold was passed, not comfortably cleared: a third of
+all candidate windows were discarded for coverage, and every figure below is conditional on the
+frames the landmarker found. **This is a real limitation of the pipeline on infrared and it is a
+finding in its own right.**
+
+**The alert-versus-drowsy detection gap is an artefact of a scripted behaviour, not a property of
+drowsiness** (exploratory, not pre-registered; `nthu_exploratory_tracking.csv`). Read naively, 60.1%
+against 91.3% says the landmarker tracks drowsy drivers better, which would be a strange claim.
+NTHU scripts "looking aside", where the driver turns their head left and right, only into
+`nonsleepyCombination`: it covers a mean 33.5% of frames there and 0.0% of the drowsy videos. Across
+all 72 videos the share of looking-aside frames has Spearman **-0.76** against detection rate, and
+**-0.81** within the 36 non-drowsy videos alone, where the class label is constant and cannot be
+doing the work. A head turned to near-profile is what a frontal-face landmarker loses. So the gap
+tracks a behaviour NTHU put in one condition, and no conclusion about drowsiness follows from it.
+
+### 4.2 Analysis 1: the glasses effect, paired within subject
+
+Phase 1's glasses axis compares 9 subjects against 48 and cannot separate glasses from the people
+wearing them. NTHU records the same 18 subjects both ways, so each person is their own control.
+
+One design choice had to be made and was pre-registered with its sensitivity analysis. Glasses move
+the eyelid landmarks whether or not the eye moves, so the eye-openness baseline is taken **per
+subject and per scenario**, each condition normalised against its own non-drowsy video. A paired
+PERCLOS comparison is then a comparison of eye behaviour on a per-condition ruler, not of lenses.
+
+Unit of analysis is the person. n = 18 differences, glasses minus noglasses. Two-sided Wilcoxon
+signed-rank, with a percentile bootstrap CI on the mean from 10,000 resamples of persons.
+
+| Outcome | noglasses | glasses | difference | 95% CI | p | lower in glasses |
+|---|---|---|---|---|---|---|
+| Face detection rate | 0.764 | 0.745 | -0.019 | [-0.048, +0.008] | 0.325 | 12 of 18 |
+| **EAR span** (raw EAR units) | 0.264 | 0.190 | **-0.074** | [-0.151, -0.022] | **0.0028** | 15 of 18 |
+| PERCLOS80, non-drowsy video | 0.145 | 0.089 | -0.056 | [-0.122, -0.005] | 0.142 | 12 of 18 |
+| **PERCLOS80, drowsy video** | 0.468 | 0.307 | **-0.161** | [-0.267, -0.064] | **0.0028** | 15 of 18 |
+| **PERCLOS80 contrast** (drowsy minus non-drowsy) | 0.323 | 0.218 | **-0.105** | [-0.193, -0.010] | 0.048 | 13 of 18 |
+| Spearman(windowed PERCLOS, drowsiness label) | 0.609 | 0.496 | -0.113 | [-0.275, +0.067] | 0.182 | 12 of 18 |
+
+**Six tests were run and no multiplicity correction was applied**, as pre-registered. Under a
+Bonferroni threshold of 0.05/6 = 0.0083, the EAR span and drowsy-video PERCLOS results survive and
+the contrast result (p = 0.048) does not. Read the contrast as suggestive, not established.
+
+What this says, in order of how well it is supported.
+
+- **Glasses compress the measured eye-openness scale.** The span between a subject's open and closed
+  EAR shrinks by 0.074, about 28% of the no-glasses span, in 15 of 18 subjects. This is a
+  measurement effect, not a behaviour: the same person's eye has the same range, and the landmarker
+  resolves less of it through a lens.
+- **The drowsiness signal is weaker through glasses even after per-condition normalisation.** Drowsy
+  PERCLOS80 falls by 0.161 and the alert-to-drowsy contrast by about a third. Because each condition
+  was scored on its own ruler, this is not the scale compression showing through again, though with
+  n = 18 the two cannot be fully separated.
+- **It is not a tracking-failure story.** Detection rate is statistically indistinguishable between
+  conditions (p = 0.325), so the weaker signal is not explained by the landmarker losing the face
+  more often. That matters for Section 3: a fairness axis can degrade through amplitude loss while
+  the detection-rate fairness metric stays flat, so detection rate alone would not have caught this.
+- **The correlation with the human label is lower through glasses but the CI includes zero.** Not
+  established here.
+
+**Sensitivity, as pre-registered.** Repeating everything with one baseline pooled per person leaves
+the direction and rough size intact on every PERCLOS outcome (drowsy PERCLOS -0.130 [-0.224, -0.037],
+contrast -0.112 [-0.208, -0.010]) and, as expected, cannot measure the EAR span effect at all: with
+one baseline per person the difference is exactly zero by construction. That is the clearest
+argument for the per-scenario unit having been the right primary.
+
+### 4.3 Analysis 2: PERCLOS against an independent human annotator
+
+Windowed PERCLOS80 against the share of frames that NTHU's annotator labelled, in exactly the frames
+each window contains, joined on frame index rather than reconstructed from frame rate. The label
+share counts every frame in the window, because the human annotation exists whether or not the
+landmarker found the face, while PERCLOS excludes untracked frames as Phase 1 defines it. That
+asymmetry was pre-registered and is what makes low detection a confound rather than a cancellation.
+
+Primary: the within-unit Spearman, tested over the 36 person-scenario units. 10 s windows, 5 s stride.
+
+| Label channel | Level | n | median rho | mean rho | 95% CI | positive | p |
+|---|---|---|---|---|---|---|---|
+| `drowsiness` | unit | 36 | **0.653** | 0.553 | [0.464, 0.636] | **35 of 36** | 9e-11 |
+| `drowsiness` | person | 18 | 0.504 | 0.553 | [0.471, 0.635] | **18 of 18** | 8e-06 |
+| `drowsiness` | pooled over windows | 888 windows | | | | | rho 0.539 |
+| `eye` | unit | 36 | **0.675** | 0.571 | [0.482, 0.653] | **35 of 36** | 6e-11 |
+| `eye` | person | 18 | 0.524 | 0.571 | [0.489, 0.653] | **18 of 18** | 8e-06 |
+| `eye` | pooled over windows | 888 windows | | | | | rho 0.577 |
+
+At the secondary 30 s window the within-unit medians rise to 0.707 and 0.776 on 34 units. The
+pooled figures are reported for context only and decide nothing: they are inflated by between-unit
+variance and the windows within a unit are not independent. The one negative unit is subject 006
+with glasses (rho -0.078), which is not a tracking failure: its detection rate is 89.9% on 29
+windows.
+
+**This is the project's only external validation, and it succeeded.** PERCLOS80, computed by the
+unchanged Phase 1 pipeline with a per-subject alert baseline, agrees with an independent human
+annotator on an independent dataset, on a sensor it was not built for, in 35 of 36 recording units
+and in 18 of 18 subjects. The per-subject-alert-baseline rule in Section 2.1 is load-bearing for
+this result, not merely defensible.
+
+Three limits on how far it goes, two of them fixed before the numbers existed.
+
+- **It validates a drowsiness indicator, not a closure measure.** NTHU's `drowsiness` channel records
+  a human judgement that the driver looked drowsy, and `eye` that their eyes looked sleepy. Neither
+  is a measurement of physical eye closure, and this dataset contains no closure ground truth. The
+  two channels also agree with each other closely, so they are near-duplicate views of one judgement
+  rather than two independent checks.
+- **NTHU's drowsiness is acted; UTA-RLDD's is real.** Its subjects perform drowsy behaviour to
+  script, which is why the labels are so nearly separable (the drowsiness label covers 0.2% of
+  non-drowsy frames and 87.8% of drowsy frames). Agreement with a scripted performance is a weaker
+  test than agreement with genuine fatigue, and it is the easier direction.
+- **Head pitch is confounded on half the drowsy videos.** `pitch_confounded` fires on 50.0% of NTHU's
+  drowsy videos against 8.3% of the non-drowsy ones, because nodding is scripted into them. Pose
+  correction handles yaw, not pitch, so some of the measured closure there is a lowered head. This
+  is the same caveat already recorded for UTA-RLDD (3.3% / 10.0% / 12.9% across classes) and it is
+  worse here.
+
+One incidental confirmation. PERCLOS80 rises from 0.117 on NTHU's non-drowsy videos to 0.388 on its
+drowsy ones, reproducing the direction of Gate 3 (Section 2.2) on data the thresholds were not
+chosen on.
+
+---
+
+## 5. Synthesis: the generator, as it happened
 
 *All Phase 2 numbers are from `phase2_generator/pilot_report.md` and the corresponding
 `PROJECT_TRACKER.md` rows, with per-clip data in `phase2_generator/pilot/results/`.*
@@ -370,7 +544,7 @@ motion of a driving video. The setup:
 - **Drivers.** These are 60 s cuts of real UTA-RLDD drivers.
 - **Ground truth.** Each driver's PERCLOS80, measured on the exact frames cut (`perclos80_cut`).
 
-### 4.1 Gate 4: eyelid movement transfers, sustained closure does not
+### 5.1 Gate 4: eyelid movement transfers, sustained closure does not
 
 **Pre-registered** in `56e6f9e` (4 identities × 8 drivers = 32 clips). It failed both criteria.
 
@@ -392,7 +566,7 @@ this criterion could not pass even with perfect reenactment:
 The within-clip baseline destroys the signal on real faces. That is the invariant of Section 2.1, observed
 directly.
 
-### 4.2 The diagnosis: retargeting copied a target with no drowsiness in it
+### 5.2 The diagnosis: retargeting copied a target with no drowsiness in it
 
 **Pre-registered** eye-retargeting test (`e269b21`). Retargeting sets each output frame's eye opening from
 the driver's absolute eye-close ratio *as LivePortrait measures it*. It failed both criteria (C1 0.595,
@@ -409,7 +583,7 @@ LivePortrait's ratio is an absolute aperture with no per-driver normalisation, s
 driver and a closing-eyed drowsy one look the same. Retargeting faithfully reproduced a target that
 contained no drowsiness information.
 
-### 4.3 Calibrated target injection
+### 5.3 Calibrated target injection
 
 The **pre-registered** final attempt (`dbd9e0a`) replaced that target with Phase 1's own per-driver
 normalised openness, mapped into each identity's eye-ratio range. It was written into LivePortrait's
@@ -440,7 +614,7 @@ calibrated templates.
 - **C2 failed, so Stage C failed under its rule.** C2 was the rank correlation of the amplitude-compression
   factor with drowsiness: −0.548 against a bar of |ρ| < 0.5. The compression factor sat between 0.92 and
   1.03 on 7 of 8 clips, so the rank was taken over near-constant values. The bar was kept as written
-  (Section 6).
+  (Section 7).
 
 ![Figure 6](figures/fig6_stage_c_scatter.png)
 
@@ -448,7 +622,7 @@ calibrated templates.
 calibrated injection. Source: `phase2_generator/pilot/results/stage_c_clips.csv`.*
 
 **Confirmation run: the result replicated on fresh identities and drivers.** It was pre-registered in
-`7473a6b` as a declared deviation (Section 6). syn02 and syn03 × 8 new drivers from new subjects, with the
+`7473a6b` as a declared deviation (Section 7). syn02 and syn03 × 8 new drivers from new subjects, with the
 generator unchanged:
 
 - C1 was 1.000 for both identities, with median |PERCLOS error| 0.018 and 0.012.
@@ -472,7 +646,7 @@ Two costs showed:
   never validated. That is why mouth features were dropped from the Phase 4 detector (decision row
   2026-12-01).
 
-### 4.4 Both QC pilots stopped
+### 5.4 Both QC pilots stopped
 
 Production needed a per-clip gate: a clip is rejected if |synthetic PERCLOS80 − driver ground truth|
 > 0.10, and the batch stops if rejection in the drowsy bin [0.30, 1] exceeds 25% (decision row
@@ -482,7 +656,7 @@ Production needed a per-clip gate: a clip is rejected if |synthetic PERCLOS80 �
   37.5%. All three rejects were on one driver whose sustained head-down pose broke all four identities
   (face detection 0.07 to 0.63). One clip on that driver "passed" on 7% detection, because the gate had no
   coverage floor.
-- **QC re-pilot** (`58fd932`, a declared deviation; Section 6): it added a head-pose screen, a detection
+- **QC re-pilot** (`58fd932`, a declared deviation; Section 7): it added a head-pose screen, a detection
   floor of 0.90 and at least three drowsy drivers. Result: **STOP**, with drowsy-bin rejection 7 of 12 =
   58.3% and 4 of 8 in the middle bin.
   - Every rejection was for PERCLOS overshoot, none for detection. Detection was 1.0 on all 36 clips.
@@ -491,11 +665,11 @@ Production needed a per-clip gate: a clip is rejected if |synthetic PERCLOS80 �
 
 ---
 
-## 5. The decisive result
+## 6. The decisive result
 
-### 5.1 Driver fidelity is not label consistency
+### 6.1 Driver fidelity is not label consistency
 
-Every gate in Section 4 measured **driver fidelity**: does the synthetic clip reproduce the driver's
+Every gate in Section 5 measured **driver fidelity**: does the synthetic clip reproduce the driver's
 measured cue? Training needs **label consistency**: does the synthetic clip carry the driver's label to
 the detector that will learn from it? The two can differ, so after the final stop the second was tested
 directly.
@@ -527,7 +701,7 @@ retargeting) are abandoned configurations nobody would train on.
 - **By QC outcome:** the 14 clips the QC gate rejected are classified correctly 57% of the time against
   their drivers' 50%, so passing or failing the fidelity gate did not predict label consistency.
 
-### 5.2 Two failure modes, visible only when split by configuration
+### 6.2 Two failure modes, visible only when split by configuration
 
 *Exploratory and descriptive; not pre-registered. Source:
 `phase2_generator/pilot/results/exploratory_failure_modes.json`; code `gen/exploratory_failure_modes.py`.*
@@ -558,7 +732,7 @@ against 17.5% for their drivers. They seemed to measure more closed and classify
 configuration. (b) Predicted class by true class, synthetic and driver, per configuration. Sources:
 `label_consistency_clips.csv`, `label_consistency_drivers.csv`, `exploratory_failure_modes.json`.*
 
-### 5.3 Three mechanisms tested and rejected
+### 6.3 Three mechanisms tested and rejected
 
 **(a) Loss of eyelid velocity. Post-hoc, with the rule committed in `b495a48` before computing; rejected.**
 
@@ -604,7 +778,7 @@ rejected.**
 **The direction is consistent with the overshoot, but the link is not established.** A clip's measured
 feature error does not predict its classification error.
 
-### 5.4 What this establishes
+### 6.4 What this establishes
 
 **The label-consistency loss is robust.** It holds:
 
@@ -619,7 +793,7 @@ what fidelity on a measured cue does and does not guarantee.
 
 ---
 
-## 6. Methodology
+## 7. Methodology
 
 **Every gate's decision rule was committed before the data it judges existed**, and every deviation was
 written down as a deviation before the run it governed:
@@ -701,7 +875,7 @@ The project applied the first rule to the within-clip baseline and the second to
 
 ---
 
-## 7. Limitations
+## 8. Limitations
 
 **Sample size.**
 
@@ -740,23 +914,33 @@ PERCLOS target, the 0.75 target.
 **The yawn cue is unvalidated.** Mouth motion in two-pass clips does not follow the driver (mar_p95
 Spearman −0.07). Mouth features were therefore dropped from the paired models.
 
-**External validation was not completed, for logistical reasons, not for lack of access.**
+**External validation was completed, on this laptop, and it has its own limits (Section 4).**
 
-- *Access was obtained.* The NTHU-DDD licence request was answered, and the dataset was obtained.
-  - It covers 36 subjects across its training, evaluation and testing splits.
-  - It has per-frame labels for drowsiness, eyes, head and mouth.
-  - Frame alignment was verified: subject 001, noglasses, sleepyCombination decodes to 2,711 frames
-    against 2,711 annotation characters (`PROJECT_TRACKER.md`, 0.2 NTHU row).
-- *Why it did not run.* The data sits on a laptop without the extraction pipeline. File transfer to the
-  compute server is blocked by the server's SSH ForceCommand configuration, so the data never reached the
-  machine where the pipeline runs. No NTHU-DDD result appears in this report.
-- *The specific analysis forgone: a within-subject glasses comparison over 18 subjects.* Each subject
-  would have been compared with themselves, with and without glasses. That is a stronger design than the
-  Phase 1 glasses axis, which compares 9 different subjects against 48 and cannot separate glasses from
-  the people wearing them.
-- *Also forgone:* an external check of the PERCLOS features on NTHU's infrared footage. NTHU's labels are
-  human judgements of state, not measurements of physical eye closure.
-- YawDD was not downloaded.
+- *What ran.* The unchanged Phase 1 extractor over 72 NTHU-DDD videos, 18 subjects x 2 scenarios x 2
+  videos, 213,158 frames. The pipeline never reached the GPU server: the server's SSH ForceCommand
+  blocks file transfer, so the analysis ran where the data already was.
+- *Infrared tracking is the binding limitation.* Face detection is 75.4% overall against 97.9% or
+  better on UTA-RLDD, 25 of 72 videos fall below the 70% flag, and 32.7% of candidate 10 s windows
+  were dropped for coverage. Every NTHU figure is conditional on the frames the landmarker found.
+  The pre-registered reliability floor was passed on the median unit (77.9%), not cleared with room
+  to spare.
+- *Scope is narrower than the dataset.* Only the Training Dataset's `noglasses` and `glasses`
+  scenarios and the two combination videos were used. The night, nightglasses and sunglasses
+  scenarios were not touched, so **the night-IR stress test of Phase 5 remains undone**: NTHU's own
+  night footage is 15 fps, and nothing here speaks to it.
+- *NTHU's drowsiness is acted, and its labels are state judgements.* Subjects perform drowsy
+  behaviour to script, and the `drowsiness` and `eye` channels record a human's impression of state,
+  not measured eye closure. So Section 4.3 validates PERCLOS as a drowsiness indicator against an
+  independent annotator; it does not validate it as a measure of closure, and agreement with a
+  scripted performance is an easier test than agreement with genuine fatigue.
+- *The two label channels are not independent.* `drowsiness` and `eye` give nearly the same answer,
+  so they are two views of one judgement rather than two checks.
+- *Head pitch is confounded on half the drowsy videos* (50.0% against 8.3%), because nodding is
+  scripted into them, and pose correction does not undo pitch.
+- *The glasses comparison has 18 pairs and ran six uncorrected tests.* Two results survive a
+  Bonferroni threshold; the PERCLOS contrast result (p = 0.048) does not.
+- *Still forgone:* YawDD was not downloaded, and no cross-dataset detector training was run. NTHU was
+  used to validate features, not to retrain or re-audit the detector.
 
 **Repository privacy incident.**
 
@@ -776,7 +960,7 @@ Spearman −0.07). Mouth features were therefore dropped from the paired models.
 
 ---
 
-## 8. What would be needed
+## 9. What would be needed
 
 **The open question first: what makes a calm synthetic face read as drowsy?**
 
@@ -806,7 +990,7 @@ Phase 4 paired design also needs its own power simulation.
 
 ---
 
-## 9. Conclusion
+## 10. Conclusion
 
 **The project built both components it set out to build.**
 
@@ -826,6 +1010,13 @@ Three mechanisms for that loss were tested and rejected, and its cause is uniden
 result is the contribution: a synthetic clip can be faithful on the measured cue and still not carry its
 label.
 
+**One thing did validate outside the data it was built on.** The eye-closure measurement transfers to an
+unseen dataset, an unseen sensor and an independent human annotator, agreeing in 18 of 18 NTHU-DDD
+subjects. So the generator's failure is not a failure of the measurement, and the detector's weakness on
+glasses is a loss of signal amplitude rather than of tracking. Both of those are findings the project
+would not have had without running the external check, and both argue that the next attempt should spend
+its effort on label consistency rather than on cue fidelity.
+
 ---
 
 ### Appendix: source index
@@ -839,4 +1030,5 @@ label.
 | Gate 4 to QC re-pilot | `phase2_generator/pilot_report.md`, `phase2_generator/pilot/results/*`, `pilot/calibration/transfer_curves.csv` |
 | Label consistency and velocity ablation | `phase2_generator/pilot/results/label_consistency_*`, `velocity_ablation_*` |
 | Failure modes and overshoot (exploratory) | `phase2_generator/pilot/results/exploratory_failure_modes.json`, `exploratory_feature_shift.csv`, `exploratory_overshoot_clips.csv` |
+| NTHU-DDD external validation, glasses effect, IR tracking | `phase1_baseline/results/nthu_video_features.csv`, `nthu_unit_summary.csv`, `nthu_glasses_paired.csv`, `nthu_perclos_validation.csv`, `nthu_exploratory_tracking.csv`, `nthu_analysis_{scenario,person}.json` |
 | Decisions, pre-registrations, deviations, privacy incident | `PROJECT_TRACKER.md` decision log, `docs/history_rewrite_2026-11-28.md` |
