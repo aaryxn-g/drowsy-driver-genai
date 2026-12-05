@@ -19,7 +19,8 @@ The project asked whether synthetic face video, made by reenacting real drowsy d
 demographically varied synthetic identities, could narrow the demographic accuracy gaps of a fatigue
 detector trained on small, imbalanced real data. It produced two results, plus one external check.
 
-**First, a working baseline whose subgroup gaps cannot be distinguished from chance.**
+**First, a working baseline whose subgroup audit turned out to be too underpowered to conclude
+anything, which an external measurement then demonstrated rather than merely suspected.**
 
 - The baseline is a leave-one-fold-out detector on UTA-RLDD with subject-level folds enforced in code. It
   reaches 62.1% 3-class video accuracy [95% CI 56.0, 68.3] on the feature set used for the paired
@@ -28,6 +29,11 @@ detector trained on small, imbalanced real data. It produced two results, plus o
   is 14.3 macro-F1 points against a chance mean of 10.7 (p 0.25).
 - Detecting a 10-point gap at 80% power would need about 110 subjects per group. At this dataset's group
   sizes, power is 16% to 25%.
+- **That null is a power failure, not evidence of fairness, and for the glasses axis this is now shown.**
+  A paired 18-subject measurement on NTHU-DDD finds a real glasses effect (p 0.0028) that the audit
+  scored at 3.3 points against a chance mean of 7.7. Both of the audit's instruments missed it: per-group
+  F1 had 17% power at that 9-against-48 group shape, and face-detection rate is structurally blind to a
+  subgroup whose face tracks fine while the signal measured off it is flattened (Section 3.4).
 
 **Second, a working generator whose output cannot carry its labels.**
 
@@ -56,7 +62,8 @@ detector trained on small, imbalanced real data. It produced two results, plus o
 The project therefore ends without a Phase 4 retraining sweep. It establishes four things:
 
 - driver fidelity on the measured cue is not sufficient for label consistency;
-- a 60-subject dataset cannot establish the subgroup gap the method was meant to close;
+- a 60-subject dataset cannot establish the subgroup gap the method was meant to close, and pairing
+  within subject recovers what recruiting more subjects was supposed to buy;
 - something about calm synthetic faces reads as drowsy to the detector, and it is not eye closure;
 - the eye-closure feature itself transfers to an unseen dataset and sensor, so the failure above is
   not a failure of the measurement.
@@ -93,7 +100,7 @@ in `PROJECT_TRACKER.md`):
   PERCLOS excludes them from numerator and denominator and reports coverage. Windows under 70% coverage
   are dropped and counted per subject (`PROJECT_TRACKER.md`, 1.3 row of 2026-11-25).
 - **Detection rate is a fairness metric**, logged per video and reported per subgroup separately from
-  accuracy (Section 3.5).
+  accuracy (Section 3.6).
 
 ### 2.2 Gate 3: the features track the label
 
@@ -247,6 +254,11 @@ binned from the individual typology angle (ITA) measured on reference frames:
 Age is collapsed to 18-25 against 26+. Groups under 3 subjects, and `unknown` or `unsure`, are listed but
 kept out of every gap.
 
+**Read this section with Section 3.4 in hand.** Its headline is that no demographic axis shows a gap
+above chance. That is a statement about what this instrument could resolve on 60 subjects, not about
+what is there, and for one axis the difference is no longer hypothetical: an external paired
+measurement (Section 4.2) finds a real glasses effect that both of this section's instruments missed.
+
 ### 3.1 No axis's gap exceeds chance
 
 The audit adds a permutation null. Group labels are shuffled across subjects 2000 times, the gap is
@@ -272,6 +284,11 @@ How to read the columns:
 - **Equalized-odds gap.** This is the largest range, across groups, of any one-vs-rest true-positive or
   false-positive rate. Its point estimate often sits at or below its own bootstrap CI, which is what
   upward bias looks like. It should be judged against its permutation null, not its CI.
+- **A gap below its chance mean is not evidence of no gap.** The two 9-subject minority axes land
+  under their own permutation mean: gender presentation 2.5 against 8.0, glasses 3.3 against 7.7. At 17% power
+  (Section 3.3) that is what an underpowered estimator looks like, not what a fair detector looks
+  like. For the glasses row specifically, an effect is now known to exist and to have been missed
+  here; Section 3.4 works through why.
 
 ![Figure 3](figures/fig3_subgroup_gaps.png)
 
@@ -302,6 +319,13 @@ chance mean (black tick) and its p-value. Source: `phase1_baseline/results/posth
 
 None of this is distinguishable from chance (Section 3.1). The skin-tone ordering is reported as
 observed, not as an established property of the detector.
+
+**The glasses row is the one line in this table now known to be wrong in substance, not just
+imprecise.** Its 1.7 and 3.3 points are not a small true effect measured with wide error bars: they
+are what a 9-against-48 unpaired comparison returns when it cannot see the effect at all. Section 4.2
+measures the same axis within subject and finds the eye-openness signal materially degraded. Section
+3.4 sets out both reasons this section missed it. Treat the gender-presentation row, the other
+9-subject minority axis, as carrying the same risk; it has had no external check.
 
 ### 3.3 Power: the section's most useful output for anyone repeating this
 
@@ -340,7 +364,66 @@ two-sample case, but this simulation does not cover it, and no power estimate fo
 *Figure 4. Simulated power. The shaded band marks the audit's group sizes. Source:
 `phase1_baseline/results/posthoc_power.csv`.*
 
-### 3.4 Two safety signals, as screening hypotheses only
+### 3.4 The glasses null is a demonstrated power failure, not evidence of no effect
+
+This subsection sits next to the power simulation because the two belong together. Section 4.2
+measured the glasses axis again, in a different population and with a different design, and found a
+clear effect on the same construct this section scored as indistinguishable from chance.
+
+| | Phase 1, this section | NTHU-DDD, Section 4.2 |
+|---|---|---|
+| Design | unpaired, 9 glasses wearers against 48 others | **paired, 18 subjects recorded both ways** |
+| Glasses contrast | macro-F1 gap **1.7** (full) / **3.3** (restricted) | EAR span **-0.074**, drowsy PERCLOS **-0.161** |
+| Chance mean for that gap | 7.7 restricted, 7.0 full, so the observed gap is *below* chance either way | not applicable, each subject is their own control |
+| Verdict | p 0.74, nothing above chance | p **0.0028** on both, surviving Bonferroni over 6 tests |
+
+**Both of this section's instruments missed it, for two different and independent reasons.**
+
+- **Face-detection rate is structurally blind to this failure mode.** It asks whether the face was
+  found. Glasses leave the face perfectly findable: the paired difference in detection rate is
+  -0.019 with a CI spanning zero (p 0.325). What glasses do instead is flatten the signal measured
+  *off* a face that was found, shrinking the open-to-closed EAR span by about 28%. A metric that
+  counts found faces cannot see a flattened amplitude on a found face. So Section 3.6's "97.9% in
+  every group" is true, and it is not the reassurance it reads as.
+- **Per-group macro F1 was underpowered, at the exact group shape Section 3.3 simulated.** The
+  glasses axis is 9 subjects against 48. Section 3.3 puts a 9-against-51 split at **17% power** for a
+  10-point gap. An unpaired comparison with 17% power returns a null most of the time whether or not
+  an effect exists, so its null carries almost no information. This one did.
+
+**That changes how the glasses row in Sections 3.1 and 3.2 must be read.** Not "no glasses effect at
+this precision", which invites the reading that there is nothing there, but: *an effect that a paired
+18-subject design detects comfortably was invisible to a 9-against-48 unpaired comparison on 60
+subjects.* The null was uninformative, and it is now demonstrably uninformative rather than merely
+suspected to be.
+
+**What this does not establish.** The two designs do not measure the same quantity. This section
+scores the classifier's per-group macro F1; Section 4.2 scores the input feature the classifier leans
+on hardest (eye level carries the model, Section 2.6). So a classifier-level glasses gap is strongly
+implied, by the chain from degraded eye-level signal to a model that is mostly eye level, but it was
+not measured on the same subjects. NTHU's drowsiness is also acted rather than genuine. The claim
+being made here is about power and instrument blindness, not about the size of a glasses gap in this
+detector.
+
+**The power simulation is corroborated by this, and that is the most transportable thing in the
+report.** Section 3.3's estimates came from UTA-RLDD confusion matrices alone, with no external data
+and no way to check them. Three facts now line up with them: Phase 1's two 9-subject minority axes
+give gaps of 1.7 to 3.9 points, both below their own chance means, exactly what a badly underpowered
+instrument produces; a paired
+design on 18 subjects finds a large effect in the same construct; and the two differ in statistical
+power, not in the phenomenon they are looking at. Pairing is the reason, and it is the reason Section
+3.3 predicted: each subject is their own control, which removes the between-subject variance that
+dominates at these group sizes.
+
+The practical consequence for anyone repeating this work is that **pairing is cheaper than
+recruiting.** Section 3.3 says roughly 110 subjects per group for an unpaired 10-point gap. Eighteen
+subjects, each measured under both conditions, settled a comparable question. Where a condition can
+be applied within subject, as glasses, illumination, camera placement and time of day all can, the
+paired design should be the default and the unpaired one the fallback. This is a consistency check in
+the predicted direction rather than a validation of the specific numbers, since Section 3.3 simulated
+an unpaired two-sample test and not a paired one, and no power estimate for the paired design was
+made.
+
+### 3.5 Two safety signals, as screening hypotheses only
 
 The equalized-odds analysis breaks each axis into class-level components. Two components on the
 restricted detector are safety-relevant (`phase1_baseline/subgroup_audit.md`;
@@ -356,9 +439,18 @@ restricted detector are safety-relevant (`phase1_baseline/subgroup_audit.md`;
 Neither appears at p < 0.05 under the full feature set. They are hypotheses for a false-alarm analysis on
 a larger dataset, not findings about this detector.
 
-### 3.5 Tracking fairness
+### 3.6 Tracking fairness
 
 Face detection is at least 97.9% in every gap-eligible group (`phase1_baseline/subgroup_audit.md`).
+
+**This metric has a demonstrated blind spot, so read the 97.9% narrowly.** CLAUDE.md makes
+face-detection rate a fairness metric on the reasoning that tracking failure must not hide inside an
+accuracy number, and that reasoning holds. What it does not cover is a subgroup on whom tracking
+succeeds while the signal measured off the tracked face is flattened. Glasses do exactly that
+(Section 3.4): detection rate is statistically unchanged, p 0.325, while the usable eye-openness
+range falls about 28%. A flat detection rate across groups is therefore necessary and not sufficient,
+and any future audit needs a per-group measure of signal *amplitude*, such as the EAR span used in
+Section 4.2, sitting beside it.
 
 - **Window drops concentrate in individuals, not groups.** Subject 49 (Medium, 18-25) lost **27 of 85
   windows (32%)** to the coverage rule, and subject 30 (18-25) lost 8 of 62. Most of the higher drop rates
@@ -395,6 +487,13 @@ to hold exactly as many characters as the video **decodes** frames, not as many 
 declares. All 72 videos passed on all four channels: 213,158 frames against 213,158 characters.
 Nothing was truncated or padded.
 
+**One trap for the next reader: NTHU's README gives the mouth channel as 1 = Yawning and 2 = Talking
+& Laughing, which is the opposite polarity to its other channels**, where the drowsiness-related
+state is the higher value (`head`: 1 = Nodding, 2 = Looking aside; `eye`: 1 = Sleepy-eyes). Assuming
+the analogy holds labels the non-drowsy videos about 61% "yawning", which is the scripted talking and
+laughing. This cost one re-run here, caught before any result was committed, and it is now covered by
+a regression test.
+
 ### 4.1 Tracking first, because it governs everything after it
 
 NTHU is active infrared and this pipeline was validated only on colour, so the pre-registration
@@ -426,6 +525,26 @@ all 72 videos the share of looking-aside frames has Spearman **-0.76** against d
 **-0.81** within the 36 non-drowsy videos alone, where the class label is constant and cannot be
 doing the work. A head turned to near-profile is what a frontal-face landmarker loses. So the gap
 tracks a behaviour NTHU put in one condition, and no conclusion about drowsiness follows from it.
+
+**The general point, which outlasts this particular confound: UTA-RLDD's drowsiness is unscripted and
+NTHU's is acted, so the two datasets have different artefacts, and a cross-dataset comparison has to
+account for them separately.** NTHU's labels come with a shooting script. Behaviours were assigned to
+videos, so any behaviour assigned to one class is perfectly correlated with that class, and a
+measurement sensitive to it will look like a measurement of drowsiness. Looking aside is that case
+here, and nodding is a second one: it is scripted into the drowsy videos, which is why
+`pitch_confounded` fires on 50.0% of them against 8.3% of the non-drowsy ones. UTA-RLDD has the
+opposite failure mode. Nothing was scripted, so its artefacts are idiosyncratic to individuals rather
+than aligned with classes, which is how one subject's sustained downward head pose came to break
+every generated clip in Phase 3 and how two subjects came to dominate the window-drop rate for their
+subgroup (Section 3.6).
+
+Two consequences for anyone combining these datasets. **Correlations computed across NTHU's classes
+are inflated by the script**, which is part of why the pooled figures in Section 4.3 are reported for
+context only and why the primary statistic is computed *within* a recording unit. And **a
+cross-dataset generalisation test cannot be read as a pure domain-shift result**, because the label
+generating processes differ: a detector trained on unscripted fatigue and tested on acted fatigue is
+being asked a different question, not merely the same question on a new sensor. The cross-dataset
+test listed in Phase 5 was not run, and this is the first thing its design would have to handle.
 
 ### 4.2 Analysis 1: the glasses effect, paired within subject
 
@@ -919,11 +1038,16 @@ Spearman −0.07). Mouth features were therefore dropped from the paired models.
 - *What ran.* The unchanged Phase 1 extractor over 72 NTHU-DDD videos, 18 subjects x 2 scenarios x 2
   videos, 213,158 frames. The pipeline never reached the GPU server: the server's SSH ForceCommand
   blocks file transfer, so the analysis ran where the data already was.
-- *Infrared tracking is the binding limitation.* Face detection is 75.4% overall against 97.9% or
-  better on UTA-RLDD, 25 of 72 videos fall below the 70% flag, and 32.7% of candidate 10 s windows
-  were dropped for coverage. Every NTHU figure is conditional on the frames the landmarker found.
-  The pre-registered reliability floor was passed on the median unit (77.9%), not cleared with room
-  to spare.
+- *Infrared tracking is the binding limitation, and it marks the boundary of where this pipeline has
+  been validated: colour video, not infrared.* Face detection is **75.4%** overall against **97.9% or
+  better** on UTA-RLDD, 25 of 72 videos fall below the 70% flag, and 32.7% of candidate 10 s windows
+  were dropped for coverage. Every NTHU figure is conditional on the frames the landmarker found, and
+  the pre-registered reliability floor was passed on the median unit (77.9%), not cleared with room
+  to spare. MediaPipe's face landmarker was trained and the Phase 1 geometry was checked on colour
+  footage; active-IR illumination changes the image statistics these rest on, and a 22-point drop in
+  detection is the measured cost. **Nothing in this project supports deploying the pipeline on an
+  infrared camera without re-validating it there**, which also means the Phase 5 night-IR condition
+  needs that re-validation before it can be interpreted, not just the footage.
 - *Scope is narrower than the dataset.* Only the Training Dataset's `noglasses` and `glasses`
   scenarios and the two combination videos were used. The night, nightglasses and sunglasses
   scenarios were not touched, so **the night-IR stress test of Phase 5 remains undone**: NTHU's own

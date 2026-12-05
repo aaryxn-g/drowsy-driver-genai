@@ -91,7 +91,10 @@ instead. See `phase0_scoping/data_budget.md`.
 
 **Face-detection rate is a fairness metric**, logged per video. If tracking fails more for
 one subgroup, that is a distinct finding from the detector being inaccurate, and it must
-not hide inside an accuracy number.
+not hide inside an accuracy number. NECESSARY BUT NOT SUFFICIENT: it cannot
+see a subgroup whose face tracks normally while the measured signal off it is flattened, which is
+exactly what glasses do (detection unchanged p 0.325, EAR span down 28%). Pair it with a per-group
+amplitude measure.
 
 **NTHU-DDD is licensed and must not be redistributed.** Only per-video AGGREGATE features and
 statistics are committed, the same standard as UTA-RLDD: no videos, no frames, no per-frame tables,
@@ -164,6 +167,15 @@ level_only −5.6 vs no_mouth −24.4, but the paired improvement CI touches 0, 
 no_velocity still shows −20.0. Do not claim the detector rejects synthetic clips because of eyelid velocity. (2) A 10-point macro-F1
 gap needs ~110 subjects/group for 80% power; the audit has 16-25%, so subgroup gaps are descriptive. (3) No axis's F1 gap exceeds
 its permutation null (skin tone 14.3 vs null 10.7). (4) The 62.1% is carried by eye level (group permutation −25.3 points); velocity −2.5.
+
+**The Phase 1 subgroup null is a POWER FAILURE, not evidence of fairness, and as of 2026-12-05 this is
+demonstrated for the glasses axis, not merely suspected.** NTHU's paired 18-subject measurement finds a
+real glasses effect (p 0.0028) where the audit scored 3.3 points against a chance mean of 7.7. Both audit
+instruments missed it: per-group F1 had 17% power at 9-against-48, and face-detection rate is
+STRUCTURALLY blind to a subgroup that tracks fine while the signal measured off the face is flattened.
+Do not cite "no axis exceeds chance" as a fairness result. Any future audit needs a per-group signal
+AMPLITUDE measure (e.g. EAR span) beside detection rate. Gender presentation is the other 9-subject axis
+and carries the same risk, unchecked. Report Section 3.4 is the integrated argument.
 
 **NTHU-DDD external validation DONE 2026-12-05 (pre-registered `54925a8`), report Section 4.** Ran on the
 laptop, not the server. 72 videos, 18 subjects x noglasses/glasses x sleepy/nonsleepy, 213,158 frames;

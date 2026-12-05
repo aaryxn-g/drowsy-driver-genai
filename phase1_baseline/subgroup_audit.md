@@ -1,6 +1,24 @@
 # Phase 1.3 subgroup audit
 
-Last updated 2026-11-28. Source for the Phase 1 deliverable report. Every number here points
+Last updated 2026-12-05 (2026-11-28 for every number; the 2026-12-05 edit adds the external
+reinterpretation below and changes no result).
+
+> **READ THIS FIRST, it changes what the nulls below mean.** This audit's conclusion that no axis
+> exceeds a chance baseline is a statement about what 60 subjects could resolve, not about what is
+> there. As of 2026-12-05 that is demonstrated for one axis rather than inferred: an external paired
+> measurement over 18 NTHU-DDD subjects, each recorded with and without glasses, finds a real glasses
+> effect (EAR span -0.074 and drowsy PERCLOS -0.161, both p 0.0028, surviving Bonferroni over 6
+> pre-registered tests) where this audit scored the glasses gap at 3.3 points against a null mean of
+> 7.7, p 0.74. **Both instruments used here missed it.** Per-group macro F1 had 17% power at the
+> glasses axis's 9-against-48 shape, as the power section below predicts. And face-detection rate is
+> structurally blind to the failure mode: glasses leave the face findable (paired detection
+> difference -0.019, p 0.325) while flattening the signal measured off the found face. So
+> "99.7% detection on glasses wearers" below is true and is not evidence of fairness. Do not cite any
+> null here as a fairness result. Gender presentation, the other 9-subject axis, carries the same risk
+> and has had no external check. See `PROJECT_TRACKER.md` decision row 2026-12-05 and
+> `phase7_writeup/report.md` Section 3.4; results in `results/nthu_glasses_paired.csv`.
+
+Source for the Phase 1 deliverable report. Every number here points
 at a results file; the rules behind each analysis were committed before it was run (decision
 rows dated 2026-11-28 in `PROJECT_TRACKER.md`, commits `bc99de6` (pre-rewrite `843f080`) and `8dbe8fc` (pre-rewrite `e013f8c`)).
 
@@ -136,6 +154,8 @@ Restricted (no_mouth) detector, the Phase 4 baseline. Points [95% CI]; null mean
 The full-feature batch is in the CSV: skin tone 11.1 / 4.7 / 16.9, age 9.6 / 4.8 / 21.2, gender 3.9 / 2.0 / 12.3, glasses 1.7 / 0.8 / 16.4.
 
 **How to read this.**
+- **The glasses row is a known miss, not a small true effect.** See the note at the top of this file:
+  an external paired design finds the effect this row scored below its own chance mean.
 - **No macro-F1 gap on any axis exceeds what random group assignment produces.** The headline skin-tone gap of 14.3 sits against a
   null mean of 10.7 (p 0.25). On the ITA-reliable subset the gap is 16.3 against a null of 15.0. The upward bias of max-min is visible here: with
   groups of 7-26 subjects, about 11-15 points of "gap" is expected from noise alone.
@@ -164,6 +184,14 @@ subject-level permutation test (500 permutations, α 0.05), over 1000 studies pe
   15-point gap needs about 50. The SD of the observed gap is 9.7 points at 15 per group and 4.6 at 60.
 - **At the audit's actual sizes the power is 16-25%.** A minority of 9 against 51 (gender, glasses) has 17% power. Growing the
   minority alone saturates: 200 against 51 still reaches only 68%.
+- **This prediction has since been corroborated externally.** The 17% figure for a 9-against-48
+  minority is exactly the glasses axis, and a paired 18-subject design on NTHU-DDD finds the effect
+  this audit could not (top of this file). Pairing is why: it removes the between-subject variance
+  that dominates at these sizes. The corroboration is directional, since this simulation covers an
+  unpaired two-sample test and not a paired one, and no paired power estimate was made.
+- **Practical consequence: pairing is cheaper than recruiting.** Where a condition can be applied
+  within subject, as glasses, illumination and camera placement all can, prefer the paired design over
+  recruiting toward 110 subjects per group.
 - **Consequence:** the Phase 1.3 audit cannot distinguish a 10-point subgroup gap from zero, so its gaps are descriptive. The
   Phase 4 primary endpoint (paired change in the skin-tone gap) pairs the same subjects, which removes between-subject variance from the
   *change*. That design is better than this two-sample case, but it is not covered by this simulation and should get its own
@@ -198,6 +226,12 @@ fold's windows; 10 repeats × 5 seeds. Values are the drop in majority-vote vide
 ## Open items
 
 - Annotator 2, κ on age, gender presentation and glasses, and the blind ITA spot-check.
+- **A per-group signal AMPLITUDE measure to sit beside face-detection rate**, such as the per-subject
+  EAR span used in the NTHU analysis. Detection rate alone cannot see a subgroup that tracks normally
+  while the measured signal off the face is flattened, which is the glasses failure mode.
+- **An external paired check on gender presentation**, the remaining 9-subject axis, by the design that
+  worked for glasses. No dataset to hand records the same subjects across that axis, so this needs a
+  different approach, not just different data.
 - An exposure proxy that does not depend on skin (background L*), to separate lighting from
   tone.
 - `subgroups.py` should read video through `video.OrientedVideo`. No ITA bias from rotation is
