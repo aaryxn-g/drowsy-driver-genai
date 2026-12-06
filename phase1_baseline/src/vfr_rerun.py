@@ -99,7 +99,7 @@ def run_tables() -> int:
                    "old_span": b_old[s].span, "new_open": b_new[s].ear_open,
                    "new_closed": b_new[s].ear_closed, "new_span": b_new[s].span,
                    "min_span": config.MIN_BASELINE_SPAN} for s in sorted(b_new)]
-                 ).to_csv(RES / "exp0c_baselines.csv", index=False)
+                 ).to_csv(RES / f"exp0c_baselines{SUFFIX}.csv", index=False)
     print(f"baselines rebuilt for {len(b_new)} subjects, min span "
           f"{min(x.span for x in b_new.values()):.4f}")
 
@@ -180,6 +180,7 @@ COMPONENTS = {"A": "run-to-run, identical timestamps (repeat vs main, 20)",
               "B": "+/-1 ms jitter (jitter vs main, 20)",
               "C": "drift spread (committed vs corrected, 182)"}
 ALL = FEATS + ["duration_s"]
+SUFFIX = ""  # --tag: outputs written beside the committed ones, never over them
 
 
 def _lm_identical(a: pd.DataFrame, b: pd.DataFrame) -> bool:
@@ -226,7 +227,7 @@ def run_floor() -> int:
         rows.append(_pair(vid, subj, new, old, b, "C", np.abs(new.ts_ms.to_numpy() - old_ts)))
     P = pd.DataFrame(rows)
     P.insert(2, "class", P.video_id.map(man["class"]))
-    P.to_csv(RES / "exp0c_floor_per_video.csv", index=False)
+    P.to_csv(RES / f"exp0c_floor_per_video{SUFFIX}.csv", index=False)
 
     summ = []
     for f in ALL:
@@ -239,7 +240,7 @@ def run_floor() -> int:
         r["C_p95_over_A_p95"] = r["C_p95"] / r["A_p95"] if r["A_p95"] > 0 else np.inf
         summ.append(r)
     S = pd.DataFrame(summ)
-    S.to_csv(RES / "exp0c_noise_floor.csv", index=False)
+    S.to_csv(RES / f"exp0c_noise_floor{SUFFIX}.csv", index=False)
 
     tab = []
     for comp, g in P.groupby("component"):
@@ -252,7 +253,7 @@ def run_floor() -> int:
                                 "n_landmarks_identical": int(sub.landmarks_identical.sum()),
                                 "median_rel": x.median(), "p95_rel": x.quantile(0.95), "max_rel": x.max()})
     T = pd.DataFrame(tab)
-    T.to_csv(RES / "velocity_stability.csv", index=False)
+    T.to_csv(RES / f"velocity_stability{SUFFIX}.csv", index=False)
 
     pd.set_option("display.width", 250)
     ident = P.groupby("component").landmarks_identical.agg(["sum", "size"])
@@ -289,7 +290,7 @@ def operative_floor() -> pd.DataFrame:
         rows.append(_pair(vid, man.at[vid, "subject_id"], main, other, b, "A-known", dts))
     K = pd.DataFrame(rows)
     K.to_csv(RES / "exp0c_runtorun_known_divergences_allfeatures.csv", index=False)
-    S = pd.read_csv(RES / "exp0c_noise_floor.csv").set_index("feature")
+    S = pd.read_csv(RES / f"exp0c_noise_floor{SUFFIX}.csv").set_index("feature")
     out = []
     for f in ALL:
         a = K[f].dropna()
@@ -305,10 +306,13 @@ def operative_floor() -> pd.DataFrame:
 
 
 def run_compare() -> int:
-    """Old-vs-corrected per-video change in every feature, against the operative floor."""
+    """Old-vs-corrected per-video change in every feature, against the PRE-REGISTERED floor (p95 of B).
+
+    Decision a518e03: the max(A_est, B) operative floor is withdrawn; its share is reported beside
+    for transparency only."""
     man = manifest().set_index("video_id")
-    F = operative_floor().set_index("feature")
-    print(F.round(4).to_string())
+    S = pd.read_csv(RES / f"exp0c_noise_floor{SUFFIX}.csv").set_index("feature")
+    W = pd.read_csv(RES / "exp0c_operative_floor.csv").set_index("feature")
     old = pd.read_csv(WIN_OLD, dtype={"video_id": str, "subject_id": str})
     new = pd.read_csv(WIN_NEW, dtype={"video_id": str, "subject_id": str})
     C = pd.DataFrame([{"video_id": v, **rel_change(_window_matrix(old[old.video_id == v]),
@@ -316,17 +320,17 @@ def run_compare() -> int:
                       for v in man.index])
     summ = []
     for f in ALL:
-        x, fl = C[f].dropna(), F.at[f, "operative_floor"]
-        summ.append({"feature": f, "operative_floor": fl, "binding": F.at[f, "binding"],
-                     "B_p95": F.at[f, "B_p95"], "A_est": F.at[f, "A_est_max_of_4"],
+        x, fl = C[f].dropna(), S.at[f, "floor_p95_B"]
+        summ.append({"feature": f, "floor_B_p95": fl,
                      "old_vs_new_median": x.median(), "old_vs_new_p95": x.quantile(0.95),
                      "old_vs_new_max": x.max(), "argmax_video": C.loc[x.idxmax(), "video_id"],
                      "n_videos": len(x), "frac_above_floor": float((x > fl).mean()),
-                     "frac_above_B_only": float((x > F.at[f, "B_p95"]).mean()),
-                     "median_below_floor": bool(x.median() <= fl)})
-    C.to_csv(RES / "exp0c_old_vs_new_per_video.csv", index=False)
+                     "median_below_floor": bool(x.median() <= fl),
+                     "withdrawn_operative_floor": W.at[f, "operative_floor"],
+                     "frac_above_withdrawn_operative": float((x > W.at[f, "operative_floor"]).mean())})
+    C.to_csv(RES / f"exp0c_old_vs_new_per_video{SUFFIX}.csv", index=False)
     out = pd.DataFrame(summ)
-    out.to_csv(RES / "exp0c_old_vs_new_summary.csv", index=False)
+    out.to_csv(RES / f"exp0c_old_vs_new_summary{SUFFIX}.csv", index=False)
     print(out.round(4).to_string(index=False))
     return 0
 
@@ -373,7 +377,7 @@ def run_drivers() -> int:
 def run_fig11() -> int:
     """Amendment (2): fig11 redrawn as TRACKER-PATH INSTABILITY; its point is dose independence."""
     from scipy.stats import spearmanr
-    P = pd.read_csv(RES / "exp0c_floor_per_video.csv", dtype={"video_id": str, "subject_id": str})
+    P = pd.read_csv(RES / f"exp0c_floor_per_video{SUFFIX}.csv", dtype={"video_id": str, "subject_id": str})
     K = pd.read_csv(RES / "exp0c_runtorun_known_divergences_allfeatures.csv", dtype={"video_id": str})
     frac = {}
     for v in P.loc[P.component == "C", "video_id"]:
@@ -392,7 +396,7 @@ def run_fig11() -> int:
             rows.append({"feature": f, "set": name, "x": x, "n": len(g), "spearman_rho": rho, "p": p,
                          "median_rel_change": g[f].median(), "p95_rel_change": g[f].quantile(0.95)})
     D = pd.DataFrame(rows)
-    D.to_csv(RES / "velocity_dose_independence.csv", index=False)
+    D.to_csv(RES / f"velocity_dose_independence{SUFFIX}.csv", index=False)
     print(D.round(4).to_string(index=False))
     _fig11(P, K, D)
     return 0
@@ -454,8 +458,10 @@ def _fig11(P: pd.DataFrame, K: pd.DataFrame, D: pd.DataFrame) -> None:
                  "(red), corrected timestamps (blue). Once nearly every frame is perturbed (Δ ≥ 10 ms, dashed) "
                  "the size of the move does not grow with\nthe size of the perturbation over three decades; "
                  "below that it grows with the fraction of frames perturbed. Each pair: same video, time axis "
-                 "and baseline; only the landmarks differ.", fontsize=9)
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
+                 "and baseline; only the landmarks differ.\nThe 10 ms knee is coverage saturation: below it, "
+                 "perturbation size proxies the fraction of frames shifted; above it nearly every frame is shifted "
+                 "and that fraction saturates.", fontsize=9)
+    fig.tight_layout(rect=(0, 0.07, 1, 0.98))
     FIG11.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIG11, dpi=150)
     print(f"wrote {FIG11}")
@@ -464,7 +470,10 @@ def _fig11(P: pd.DataFrame, K: pd.DataFrame, D: pd.DataFrame) -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("what", choices=["check", "floor", "tables", "compare", "drivers", "fig11"])
+    p.add_argument("--tag", default="", help="suffix for result files, e.g. fix3")
     a = p.parse_args(argv)
+    global SUFFIX
+    SUFFIX = f"_{a.tag}" if a.tag else ""
     return {"check": run_check, "floor": run_floor, "tables": run_tables,
             "compare": run_compare, "drivers": run_drivers, "fig11": run_fig11}[a.what]()
 

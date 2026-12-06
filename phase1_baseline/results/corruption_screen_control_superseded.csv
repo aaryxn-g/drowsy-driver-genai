@@ -1,0 +1,4 @@
+extraction,frames_dir,video_id,subject_id,class,baseline_source,n_frames,detection_rate,lead_undetected,face_right_after,first_geom_z,first_geom_z_feature,replay_black_frames,replay_decoder_errors,replay_frames,prefix_identical,first_mismatch_frame,n_mismatch_frames,lead_undetected_replay,heuristic_flag,replay_valid,CORRUPTED
+control_superseded,data/frames_pts_superseded,06_0,06,alert,True,15230,0.9996060407091267,6,1.0,3.260513407784643,nose_y_norm,0,0,90,False,0,90,0,True,True,True
+control_superseded,data/frames_pts_superseded,13_0,13,alert,True,18236,0.9974226804123711,4,1.0,62.81651824924914,face_scale,0,0,90,False,3,87,3,True,True,True
+control_superseded,data/frames_pts_superseded,26_5,26,low_vigilant,False,26445,1.0,0,1.0,4.73440721599723,nose_y_norm,0,0,90,True,-1,0,0,False,True,False
