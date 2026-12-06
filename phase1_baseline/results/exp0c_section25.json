@@ -1,0 +1,74 @@
+{
+  "old": {
+    "n_eight_with_perclos_change_le_0": 8,
+    "eight_dz_in_cohort_direction": {
+      "perclos80_mean": -0.05577636101412069,
+      "perclos80_max": -0.06980346541398454,
+      "perclos70_mean": -0.04735379403726719,
+      "mean_openness": -0.1481216608130228,
+      "blink_rate_per_min": 0.42995757868971596,
+      "mean_blink_duration_s": 0.030742918490507923,
+      "mean_reopening_speed": 0.37090031760723197,
+      "mean_closing_speed": -0.38985278334577605,
+      "pitch_std": -0.3278593780768194,
+      "pitch_centered_std": -0.19042475078697213,
+      "nose_y_drift": -0.07283327264844018,
+      "face_scale_drift": -0.2655382940037672,
+      "n_long_closures_per_min": 0.017784645536411105,
+      "n_microsleeps_per_min": 0.012516541126078591,
+      "total_closure_s_per_min": -0.06108893930632438
+    },
+    "nonresponder_set": [
+      "06",
+      "15",
+      "19",
+      "27",
+      "36",
+      "54",
+      "57",
+      "60"
+    ],
+    "eight_drowsy_votes_right": "0/40",
+    "eight_drowsy_votes_called_alert": 0.675,
+    "reopening_speed_eight_dz_signed": -0.37090031760723197,
+    "reopening_speed_eight_same_direction": 6,
+    "reopening_speed_cohort_dz": -0.5867462638432829,
+    "survives": true
+  },
+  "new": {
+    "n_eight_with_perclos_change_le_0": 8,
+    "eight_dz_in_cohort_direction": {
+      "perclos80_mean": -0.05552277922796353,
+      "perclos80_max": -0.07033316656398608,
+      "perclos70_mean": -0.04728669801215557,
+      "mean_openness": -0.14730642434161242,
+      "blink_rate_per_min": 0.4238846755459787,
+      "mean_blink_duration_s": 0.05182831053996798,
+      "mean_reopening_speed": 0.3858006962753118,
+      "mean_closing_speed": -0.36938767019418867,
+      "pitch_std": -0.35099340456870404,
+      "pitch_centered_std": -0.17236132542755708,
+      "nose_y_drift": -0.07293654227714205,
+      "face_scale_drift": -0.2654268327477135,
+      "n_long_closures_per_min": -0.003916439094831475,
+      "n_microsleeps_per_min": 0.01289491388266808,
+      "total_closure_s_per_min": -0.06051931709339224
+    },
+    "nonresponder_set": [
+      "06",
+      "15",
+      "19",
+      "27",
+      "36",
+      "54",
+      "57",
+      "60"
+    ],
+    "eight_drowsy_votes_right": "0/40",
+    "eight_drowsy_votes_called_alert": 0.55,
+    "reopening_speed_eight_dz_signed": -0.3858006962753118,
+    "reopening_speed_eight_same_direction": 6,
+    "reopening_speed_cohort_dz": -0.6073121730686852,
+    "survives": true
+  }
+}

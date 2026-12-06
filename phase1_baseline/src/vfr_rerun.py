@@ -467,15 +467,55 @@ def _fig11(P: pd.DataFrame, K: pd.DataFrame, D: pd.DataFrame) -> None:
     print(f"wrote {FIG11}")
 
 
+def run_attrib() -> int:
+    """Decision e48988f (3): split subject 03's old->new change into corruption and timestamp parts.
+
+    O = committed (corrupted) parquet, committed method and baseline; K = clean extraction at the
+    committed timestamps (frames_clean_nominal), same method and baseline; N = final corrected
+    table. corruption = O vs K; timestamp = K vs N; total = O vs N."""
+    man = manifest()
+    nom = DATA / "frames_clean_nominal"
+    ctrl_new, ctrl_old = aggregate.load_frames(nom, "03_0"), aggregate.load_frames(OLD, "03_0")
+    ctrl = _lm_identical(ctrl_old, ctrl_new)
+    print(f"control 03_0 clean-nominal == committed: {ctrl}")
+    if not ctrl:
+        raise SystemExit("control failed: the nominal re-extraction does not reproduce a clean committed parquet")
+    b_old, probs = aggregate.build_baselines(man[man.subject_id == "03"], OLD, True)
+    if probs:
+        raise SystemExit(f"baseline problems {probs}")
+    old_tab = pd.read_csv(WIN_OLD, dtype={"video_id": str, "subject_id": str})
+    new_tab = pd.read_csv(WIN_NEW, dtype={"video_id": str, "subject_id": str})
+    rows = []
+    for vid in ("03_5", "03_10"):
+        O = _window_matrix(aggregate.window_features(aggregate.load_frames(OLD, vid), b_old["03"], 60.0, 30.0)[0])
+        committed = _window_matrix(old_tab[old_tab.video_id == vid])
+        same = np.allclose(O[FEATS].to_numpy(float), committed.loc[O.index, FEATS].to_numpy(float), equal_nan=True)
+        k = aggregate.load_frames(nom, vid)
+        K = _window_matrix(aggregate.window_features(k.assign(t_s=k.t_s_nominal.to_numpy()), b_old["03"], 60.0, 30.0)[0])
+        N = _window_matrix(new_tab[new_tab.video_id == vid])
+        for comp, a, b in (("corruption (committed vs clean, committed timestamps)", O, K),
+                           ("timestamp (clean committed timestamps vs corrected)", K, N),
+                           ("total (committed vs corrected)", O, N)):
+            rows.append({"video_id": vid, "component": comp, "rescored_committed_matches_table": same,
+                         **rel_change(a, b, ALL)})
+    T = pd.DataFrame(rows)
+    T.to_csv(RES / f"exp0c_attribution_03{SUFFIX}.csv", index=False)
+    pd.set_option("display.width", 250)
+    show = ["video_id", "component", "rescored_committed_matches_table", "perclos80_mean", "mean_reopening_speed",
+            "mean_closing_speed", "blink_rate_per_min", "n_long_closures_per_min", "n_microsleeps_per_min"]
+    print(T[show].round(4).to_string(index=False))
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("what", choices=["check", "floor", "tables", "compare", "drivers", "fig11"])
+    p.add_argument("what", choices=["check", "floor", "tables", "compare", "drivers", "fig11", "attrib"])
     p.add_argument("--tag", default="", help="suffix for result files, e.g. fix3")
     a = p.parse_args(argv)
     global SUFFIX
     SUFFIX = f"_{a.tag}" if a.tag else ""
     return {"check": run_check, "floor": run_floor, "tables": run_tables,
-            "compare": run_compare, "drivers": run_drivers, "fig11": run_fig11}[a.what]()
+            "compare": run_compare, "drivers": run_drivers, "fig11": run_fig11, "attrib": run_attrib}[a.what]()
 
 
 if __name__ == "__main__":
