@@ -118,13 +118,14 @@ def gap_metrics(votes, groups, axes, n_boot=2000, n_perm=2000, seed=0) -> list[d
     return out
 
 
-def run_gaps(log=True, n_boot=2000, n_perm=2000) -> pd.DataFrame:
+def run_gaps(log=True, n_boot=2000, n_perm=2000, restricted_batch=RESTRICTED_BATCH,
+             full_batch=FULL_BATCH) -> pd.DataFrame:
     ann = pd.read_csv(det.DEFAULT_ANNOTATIONS, dtype=str)
     groups = audit.collapse_labels(ann)
     version = det._file_version(det.DEFAULT_ANNOTATIONS)
     reliable = audit.reliable_subset(ann)
     batch, rows = _batch_id(), []
-    for src, fs in ((RESTRICTED_BATCH, "no_mouth"), (FULL_BATCH, "full")):
+    for src, fs in ((restricted_batch, "no_mouth"), (full_batch, "full")):
         votes = audit.load_votes(audit.DEFAULT_VOTES, src, 60.0, "3class", "hgb")
         for scope, v, g, axes in (
                 ("all subjects", votes, groups, {a: a for a in audit.COLLAPSE}),
@@ -342,8 +343,13 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("what", choices=["gaps", "power", "importance"])
     p.add_argument("--no-log", action="store_true")
+    p.add_argument("--restricted-batch", default=RESTRICTED_BATCH, help="gaps only")
+    p.add_argument("--full-batch", default=FULL_BATCH, help="gaps only")
     a = p.parse_args(argv)
-    {"gaps": run_gaps, "power": run_power, "importance": run_importance}[a.what](log=not a.no_log)
+    if a.what == "gaps":
+        run_gaps(log=not a.no_log, restricted_batch=a.restricted_batch, full_batch=a.full_batch)
+    else:
+        {"power": run_power, "importance": run_importance}[a.what](log=not a.no_log)
     return 0
 
 

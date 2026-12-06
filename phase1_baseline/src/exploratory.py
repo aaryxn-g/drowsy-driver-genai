@@ -30,8 +30,9 @@ def per_subject_change(v: pd.DataFrame, feats) -> pd.DataFrame:
     return pd.DataFrame({f: m[f]["drowsy"] - m[f]["alert"] for f in feats})
 
 
-def run() -> pd.DataFrame:
-    v = pd.read_csv(det.DEFAULT_FEATURES, dtype={"subject_id": str, "video_id": str})
+def run(features_path=det.DEFAULT_FEATURES, out=OUT, batch=None, acc_out=None) -> pd.DataFrame:
+    """Defaults reproduce the committed outputs; Experiment 0c passes the corrected table and batch."""
+    v = pd.read_csv(features_path, dtype={"subject_id": str, "video_id": str})
     feats = list(det.FEATURE_SETS["no_mouth"])
     d = per_subject_change(v, feats)
     non = d.index[d.perclos80_mean <= 0]
@@ -47,18 +48,19 @@ def run() -> pd.DataFrame:
                      "nonresponders_same_direction": int((np.sign(xn) == sign).sum()),
                      "nonresponder_subjects": ";".join(non), "exploratory": True})
     t = pd.DataFrame(rows)
-    t.to_csv(OUT, index=False)
-    accuracy_by_responder(set(non))
+    t.to_csv(out, index=False)
+    accuracy_by_responder(set(non), batch, acc_out)
     print(f"{len(non)} of {len(d)} subjects with no PERCLOS80 increase: {list(non)}")
     print(t.drop(columns=["nonresponder_subjects", "exploratory"]).round(2).to_string(index=False))
     return t
 
 
-def accuracy_by_responder(non: set) -> pd.DataFrame:
+def accuracy_by_responder(non: set, batch=None, out=None) -> pd.DataFrame:
     """Restricted Phase 4 baseline votes (60 s, 3-class HGB, seeds pooled), split by responder status."""
     from .posthoc import RESTRICTED_BATCH
     from .audit import DEFAULT_VOTES, load_votes
-    v = load_votes(DEFAULT_VOTES, RESTRICTED_BATCH, 60.0, "3class", "hgb")
+    batch = batch or RESTRICTED_BATCH
+    v = load_votes(DEFAULT_VOTES, batch, 60.0, "3class", "hgb")
     v = v.assign(group=np.where(v.subject_id.isin(non), "nonresponder", "responder"))
     rows = []
     for (g, c), x in v.groupby(["group", "class"]):
@@ -68,11 +70,19 @@ def accuracy_by_responder(non: set) -> pd.DataFrame:
     for g, x in v.groupby("group"):
         rows.append({"group": g, "true_class": "all", "n_subjects": x.subject_id.nunique(),
                      "n_votes": len(x), "accuracy": float((x["class"] == x.pred).mean())})
-    t = pd.DataFrame(rows).assign(source_batch_id=RESTRICTED_BATCH, exploratory=True)
-    t.to_csv(det.DEFAULT_RESULTS / "exploratory_nonresponder_accuracy.csv", index=False)
+    t = pd.DataFrame(rows).assign(source_batch_id=batch, exploratory=True)
+    t.to_csv(out or det.DEFAULT_RESULTS / "exploratory_nonresponder_accuracy.csv", index=False)
     print(t.round(3).to_string(index=False))
     return t
 
 
 if __name__ == "__main__":
-    run()
+    import argparse
+    from pathlib import Path
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--features", type=Path, default=det.DEFAULT_FEATURES)
+    ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--batch", default=None, help="restricted window batch; default the Phase 4 baseline")
+    ap.add_argument("--acc-out", type=Path, default=None)
+    a = ap.parse_args()
+    run(a.features, a.out, a.batch, a.acc_out)

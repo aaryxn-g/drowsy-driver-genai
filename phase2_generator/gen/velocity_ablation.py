@@ -11,11 +11,17 @@ Reading rule (declared before computing, HGB): mechanism SUPPORTED iff
   level_only real 3-class video accuracy >= 45% (from detector_window_runs.csv, checked in the report).
 
 Runs in the `drowsy` env:  python -m gen.velocity_ablation
+
+Experiment 0c (tracker, pre-registered d5dc0a3) re-runs it with --windows (corrected table),
+--drivers (driver rows recomputed from the corrected parquets) and --tag; the committed −24.4
+reproduction check applies only to the default inputs.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import uuid
+from pathlib import Path
 from datetime import datetime, timezone
 
 import numpy as np
@@ -36,11 +42,17 @@ def agreement(windows, items, feats, model) -> np.ndarray:
     return (preds == items.true_class.to_numpy()[:, None]).mean(axis=1)
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--windows", type=Path, default=P1 / "data" / "window_features_w60_s30.csv")
+    ap.add_argument("--drivers", type=Path, default=RES / "label_consistency_drivers.csv")
+    ap.add_argument("--tag", default="", help="output suffix; non-empty skips the -24.4 reproduction check")
+    a = ap.parse_args(argv)
+    suffix = f"_{a.tag}" if a.tag else ""
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
-    windows = det.load_windows(P1 / "data" / "window_features_w60_s30.csv")
+    windows = det.load_windows(a.windows)
     syn = pd.read_csv(RES / "label_consistency_clips.csv", dtype={"driving_subject": str})
-    real = pd.read_csv(RES / "label_consistency_drivers.csv", dtype={"driving_subject": str})
+    real = pd.read_csv(a.drivers, dtype={"driving_subject": str})
     fold_of = windows.groupby("subject_id").fold.first()
     for t in (syn, real):
         if not (t.driving_subject.map(fold_of).astype(int) == t.driving_fold.astype(int)).all():
@@ -81,7 +93,7 @@ def main() -> int:
     out = pd.DataFrame(rows)
 
     nm = out[(out.model == "hgb") & (out.feature_set == "no_mouth")].gap_pts.iloc[0]
-    if round(nm, 1) != COMMITTED_GAP_PTS:
+    if not a.tag and round(nm, 1) != COMMITTED_GAP_PTS:
         raise SystemExit(f"no_mouth gap {nm:.2f} does not reproduce the committed {COMMITTED_GAP_PTS}")
 
     contrasts = {}
@@ -95,13 +107,14 @@ def main() -> int:
     lvl = out[(out.model == "hgb") & (out.feature_set == "level_only")].iloc[0]
     c = contrasts["hgb:level_only-no_mouth"]
     verdict = {"run_id": run_id, "post_hoc": True, "declared_in": "tracker row 2026-12-03",
-               "no_mouth_reproduces_committed": True,
+               "no_mouth_reproduces_committed": (True if not a.tag else "n/a, corrected inputs"),
+               "windows": a.windows.name, "drivers": a.drivers.name, "tag": a.tag,
                "level_only_gap_pts": lvl.gap_pts, "crit1_gap_ge_minus10": bool(lvl.gap_pts >= -10),
                "contrast_level_minus_no_mouth": c, "crit2_contrast_ci_above_0": bool(c["ci_lo"] > 0),
                "crit3": "level_only real 3-class video accuracy >= 45%: read from detector_window_runs.csv",
                "contrasts": contrasts, "n_boot": N_BOOT, "bootstrap_unit": "driving clip"}
-    out.to_csv(RES / "velocity_ablation_label_consistency.csv", index=False)
-    (RES / "velocity_ablation_verdict.json").write_text(json.dumps(verdict, indent=2, default=float))
+    out.to_csv(RES / f"velocity_ablation_label_consistency{suffix}.csv", index=False)
+    (RES / f"velocity_ablation_verdict{suffix}.json").write_text(json.dumps(verdict, indent=2, default=float))
     print(json.dumps(verdict, indent=2, default=float))
     return 0
 
