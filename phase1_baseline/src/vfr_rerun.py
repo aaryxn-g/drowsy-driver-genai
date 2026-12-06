@@ -262,14 +262,53 @@ def run_floor() -> int:
           f"{list(zero.video_id[~zero.landmarks_identical])}")
     print(S.round(4).to_string(index=False))
     print(T.round(4).to_string(index=False))
-    _fig11(P)
-    return 0
+    return 0  # fig11 is drawn by `fig11` (amendment 2), after `compare` writes the known divergences
+
+
+KNOWN_DIVERGENCES = {"06_0": POSMSEC, "13_0": POSMSEC, "04_0": OLD, "04_10": OLD}
+
+
+def operative_floor() -> pd.DataFrame:
+    """Declared deviation (tracker, amendment after 3abf11d): floor = max(A_est, B_p95) per feature.
+
+    A_est = the maximum relative change over the four known identical-input divergences, every
+    feature, same metric as the floor. Four points: an estimate, not a p95."""
+    man = manifest().set_index("video_id")
+    b = rebuilt_baselines(man.reset_index())
+    rows = []
+    for vid, d in KNOWN_DIVERGENCES.items():
+        main, other = aggregate.load_frames(PTS, vid), aggregate.load_frames(d, vid)
+        if d == POSMSEC:
+            if not np.array_equal(main.t_s.to_numpy(), other.t_s.to_numpy()):
+                raise SystemExit(f"{vid}: posmsec t_s differs")
+            dts = np.zeros(len(main))
+        else:
+            dts = np.abs(main.ts_ms.to_numpy() - np.round(1000.0 * main.t_s_nominal.to_numpy()))
+        if dts.any():
+            raise SystemExit(f"{vid}: timestamps not identical, not a run-to-run case")
+        rows.append(_pair(vid, man.at[vid, "subject_id"], main, other, b, "A-known", dts))
+    K = pd.DataFrame(rows)
+    K.to_csv(RES / "exp0c_runtorun_known_divergences_allfeatures.csv", index=False)
+    S = pd.read_csv(RES / "exp0c_noise_floor.csv").set_index("feature")
+    out = []
+    for f in ALL:
+        a = K[f].dropna()
+        a_est = float(a.max()) if len(a) else 0.0
+        out.append({"feature": f, "velocity": f in VELOCITY, "A_est_max_of_4": a_est,
+                    "A_est_argmax": K.loc[a.idxmax(), "video_id"] if len(a) and a_est > 0 else "",
+                    "A_n": len(a), "B_p95": S.at[f, "floor_p95_B"],
+                    "operative_floor": max(a_est, S.at[f, "floor_p95_B"]),
+                    "binding": "A" if a_est > S.at[f, "floor_p95_B"] else "B"})
+    F = pd.DataFrame(out)
+    F.to_csv(RES / "exp0c_operative_floor.csv", index=False)
+    return F
 
 
 def run_compare() -> int:
-    """Old-vs-corrected per-video change in every feature, against the floor. Runs after `tables`."""
+    """Old-vs-corrected per-video change in every feature, against the operative floor."""
     man = manifest().set_index("video_id")
-    S = pd.read_csv(RES / "exp0c_noise_floor.csv").set_index("feature")
+    F = operative_floor().set_index("feature")
+    print(F.round(4).to_string())
     old = pd.read_csv(WIN_OLD, dtype={"video_id": str, "subject_id": str})
     new = pd.read_csv(WIN_NEW, dtype={"video_id": str, "subject_id": str})
     C = pd.DataFrame([{"video_id": v, **rel_change(_window_matrix(old[old.video_id == v]),
@@ -277,11 +316,13 @@ def run_compare() -> int:
                       for v in man.index])
     summ = []
     for f in ALL:
-        x, fl = C[f].dropna(), S.at[f, "floor_p95_B"]
-        summ.append({"feature": f, "floor_p95_B": fl, "A_p95": S.at[f, "A_p95"],
+        x, fl = C[f].dropna(), F.at[f, "operative_floor"]
+        summ.append({"feature": f, "operative_floor": fl, "binding": F.at[f, "binding"],
+                     "B_p95": F.at[f, "B_p95"], "A_est": F.at[f, "A_est_max_of_4"],
                      "old_vs_new_median": x.median(), "old_vs_new_p95": x.quantile(0.95),
                      "old_vs_new_max": x.max(), "argmax_video": C.loc[x.idxmax(), "video_id"],
                      "n_videos": len(x), "frac_above_floor": float((x > fl).mean()),
+                     "frac_above_B_only": float((x > F.at[f, "B_p95"]).mean()),
                      "median_below_floor": bool(x.median() <= fl)})
     C.to_csv(RES / "exp0c_old_vs_new_per_video.csv", index=False)
     out = pd.DataFrame(summ)
@@ -329,41 +370,92 @@ def run_drivers() -> int:
     return 0
 
 
-def _fig11(P: pd.DataFrame) -> None:
+def run_fig11() -> int:
+    """Amendment (2): fig11 redrawn as TRACKER-PATH INSTABILITY; its point is dose independence."""
+    from scipy.stats import spearmanr
+    P = pd.read_csv(RES / "exp0c_floor_per_video.csv", dtype={"video_id": str, "subject_id": str})
+    K = pd.read_csv(RES / "exp0c_runtorun_known_divergences_allfeatures.csv", dtype={"video_id": str})
+    frac = {}
+    for v in P.loc[P.component == "C", "video_id"]:
+        d = pd.read_parquet(PTS / f"{v}.parquet", columns=["ts_ms", "t_s_nominal"])
+        frac[v] = float((np.abs(d.ts_ms.to_numpy() - np.round(1000 * d.t_s_nominal.to_numpy())) > 0).mean())
+    P["frac_frames_perturbed"] = np.where(P.component == "C", P.video_id.map(frac), np.nan)
+    C = P[(P.component == "C") & (P.mean_abs_dts_ms > 0)]
+    rows = []
+    for f in VELOCITY:
+        for name, g, x in (("C, all perturbed (Δ > 0)", C, "mean_abs_dts_ms"),
+                           ("C, Δ >= 10 ms (nearly every frame perturbed)", C[C.mean_abs_dts_ms >= 10], "mean_abs_dts_ms"),
+                           ("C, 0 < Δ < 10 ms", C[C.mean_abs_dts_ms < 10], "mean_abs_dts_ms"),
+                           ("C, all perturbed, x = fraction of frames perturbed", C, "frac_frames_perturbed")):
+            g = g[[x, f]].dropna()
+            rho, p = spearmanr(g[x], g[f])
+            rows.append({"feature": f, "set": name, "x": x, "n": len(g), "spearman_rho": rho, "p": p,
+                         "median_rel_change": g[f].median(), "p95_rel_change": g[f].quantile(0.95)})
+    D = pd.DataFrame(rows)
+    D.to_csv(RES / "velocity_dose_independence.csv", index=False)
+    print(D.round(4).to_string(index=False))
+    _fig11(P, K, D)
+    return 0
+
+
+def _fig11(P: pd.DataFrame, K: pd.DataFrame, D: pd.DataFrame) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     names = {"mean_reopening_speed": "Reopening speed", "mean_closing_speed": "Closing speed",
              "mean_blink_duration_s": "Blink duration", "blink_rate_per_min": "Blink rate"}
-    style = {"A": ("#2a9d8f", "s", "A: run-to-run, identical timestamps (20)"),
-             "B": ("#d1495b", "^", "B: ±1 ms jitter (20)"),
-             "C": ("#4a6fa5", "o", "C: committed vs corrected, drift spread (182)")}
-    fig, axes = plt.subplots(1, 4, figsize=(16, 4.6), sharey=True)
+    style = {"C": ("#4a6fa5", "o", 12, "committed vs corrected timestamps (182 videos)"),
+             "B": ("#d1495b", "^", 22, "±1 ms jitter (20)"),
+             "A": ("#2a9d8f", "s", 18, "identical input, repeat run (20; all bit-identical)"),
+             "A-known": ("#e9a23b", "D", 34, "same timestamps, corrupted frames at the start (failed colour conversion; 4)")}
+    fig, axes = plt.subplots(1, 4, figsize=(16.5, 5.9), sharey=True)
     rng = np.random.default_rng(0)
     for ax, f in zip(axes, VELOCITY):
-        for comp in ("C", "B", "A"):
-            g = P[P.component == comp]
-            color, marker, label = style[comp]
+        for comp, g in (("C", P[P.component == "C"]), ("B", P[P.component == "B"]),
+                        ("A", P[P.component == "A"]), ("A-known", K)):
+            color, marker, size, label = style[comp]
             x = g.mean_abs_dts_ms.to_numpy(float)
             x = np.where(x > 0, x, 10 ** rng.uniform(-2.3, -1.7, len(x)))  # Δ = 0 drawn in a band
-            y = 100 * g[f].to_numpy(float)
-            ax.scatter(x, y, s=18 if comp != "C" else 12, c=color, marker=marker, alpha=0.8,
-                       label=label, edgecolors="none")
+            ax.scatter(x, 100 * g[f].to_numpy(float), s=size, c=color, marker=marker, alpha=0.85,
+                       label=label, edgecolors="none", zorder=3 if comp == "A-known" else 2)
+        c = P[(P.component == "C") & (P.mean_abs_dts_ms > 0)]
+        for lo, hi in ((0.03, 1), (1, 10), (10, 100), (100, 1000), (1000, 1e5)):
+            y = c.loc[(c.mean_abs_dts_ms > lo) & (c.mean_abs_dts_ms <= hi), f].dropna()
+            if len(y) >= 3:
+                ax.hlines(100 * y.quantile(0.95), lo, hi, colors="0.25", lw=1.4, zorder=4,
+                          label="p95 of C in each perturbation decade" if lo == 0.03 else None)
+        for vid in ("47_5", "34_0"):
+            r = c[c.video_id == vid]
+            if len(r) and np.isfinite(r[f].iloc[0]) and r[f].iloc[0] > 0.05:
+                ax.annotate(vid, (r.mean_abs_dts_ms.iloc[0], 100 * r[f].iloc[0]), fontsize=7.5,
+                            xytext=(4, 3), textcoords="offset points")
+        hi = D[(D.feature == f) & D.set.str.startswith("C, Δ >= 10")].iloc[0]
+        lo = D[(D.feature == f) & D.set.str.startswith("C, 0 < Δ")].iloc[0]
+        ax.axvline(10, color="0.55", lw=0.8, ls="--", zorder=1)
+        ax.text(0.97, 0.03, f"Spearman ρ, change vs Δ\nΔ ≥ 10 ms: {hi.spearman_rho:+.2f} (n {hi.n}, p {hi.p:.2f})\n"
+                f"0 < Δ < 10 ms: {lo.spearman_rho:+.2f} (n {lo.n}, p {lo.p:.1g})", transform=ax.transAxes,
+                ha="right", va="bottom", fontsize=7.5, bbox=dict(fc="white", ec="0.8", lw=0.5))
         ax.set_xscale("log")
         ax.set_yscale("symlog", linthresh=0.01)
-        ax.set_ylim(bottom=0)
+        ax.set_ylim(0, 400)
         ax.axvspan(3e-3, 0.03, color="0.93", zorder=0)
         ax.text(8.5e-3, 0.002, "Δ = 0", ha="center", fontsize=7, color="0.4")
         ax.set_xlim(3e-3, None)
         ax.set_title(names[f])
-        ax.set_xlabel("mean |Δ landmarker timestamp| per video (ms)")
         ax.grid(alpha=0.25, which="major")
     axes[0].set_ylabel("relative change in video mean (%)\n(symlog; 0 = bit-identical)")
-    axes[0].legend(fontsize=7.5, loc="upper left")
-    fig.suptitle("Velocity features against timestamp perturbation, three sources kept separate. "
-                 "Same face, same time axis, same baseline in every pair: only the landmarks differ.",
-                 fontsize=10)
-    fig.tight_layout()
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=5, fontsize=8, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.supxlabel("input perturbation per video: mean |Δ landmarker timestamp| between the two extractions (ms, log)",
+                  fontsize=9.5, y=0.065)
+    fig.suptitle("Tracker-path instability in MediaPipe VIDEO mode: velocity features move by a few percent, "
+                 "occasionally tens of percent. Identical decoded input reproduces exactly (green); ANY perturbation "
+                 "moves the tracker onto another path:\na few corrupted frames at the start (orange), ±1 ms jitter "
+                 "(red), corrected timestamps (blue). Once nearly every frame is perturbed (Δ ≥ 10 ms, dashed) "
+                 "the size of the move does not grow with\nthe size of the perturbation over three decades; "
+                 "below that it grows with the fraction of frames perturbed. Each pair: same video, time axis "
+                 "and baseline; only the landmarks differ.", fontsize=9)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     FIG11.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIG11, dpi=150)
     print(f"wrote {FIG11}")
@@ -371,10 +463,10 @@ def _fig11(P: pd.DataFrame) -> None:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("what", choices=["check", "floor", "tables", "compare", "drivers"])
+    p.add_argument("what", choices=["check", "floor", "tables", "compare", "drivers", "fig11"])
     a = p.parse_args(argv)
     return {"check": run_check, "floor": run_floor, "tables": run_tables,
-            "compare": run_compare, "drivers": run_drivers}[a.what]()
+            "compare": run_compare, "drivers": run_drivers, "fig11": run_fig11}[a.what]()
 
 
 if __name__ == "__main__":

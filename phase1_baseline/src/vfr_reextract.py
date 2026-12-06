@@ -18,14 +18,30 @@ video from (--seed, crc32(video_id)), so a jittered run is reproducible.
 
 Output goes to data/frames_posmsec/, so data/frames/ is untouched and the two can be diffed.
 
+DECODE INTEGRITY (Experiment 0c diagnosis, 2026-12-06). This container caps tasks (threads
+included) at cgroup pids.max = 2048. Unpinned, one worker uses ~92 threads (FFmpeg decode and
+swscale pools sized to 64 CPUs, plus XNNPACK) and up to ~250 during the 180-degree pixel check;
+at 14 workers that reaches the cap, swscale then fails to build its conversion graph ("Failed
+initializing scaling graph (Resource temporarily unavailable)") and OpenCV returns an all-black
+frame WITHOUT raising. That, not the landmarker, made 06_0, 13_0 and 26_5 differ between runs.
+Two guards, both default on: --cpus-per-worker pins each worker to its own CPU block before any
+pool is created (FFmpeg, swscale and XNNPACK size their pools from the affinity mask; landmarks
+are invariant to it), and every worker's stderr is captured per video: any swscaler or
+resource-exhaustion line, or any all-black frame, FAILS the video instead of writing it.
+
 Usage:
     python -m src.vfr_reextract --root /home/Shivang/data/UTA-RLDD --ids ids.txt --workers 12
 """
 from __future__ import annotations
 
+import os
+
+# Before numpy is imported: OpenBLAS sizes its pool at import time (64 threads on this machine).
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 import argparse
 import json
-import os
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -34,6 +50,37 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent.parent
+STDERR_FATAL = ("swscaler", "Resource temporarily unavailable", "pthread_create failed")
+
+
+class DecodeIntegrityError(RuntimeError):
+    """A frame reached the landmarker that the decoder did not produce correctly."""
+
+
+def _pids() -> str:
+    try:
+        return (Path("/sys/fs/cgroup/pids.current").read_text().strip() + "/"
+                + Path("/sys/fs/cgroup/pids.max").read_text().strip())
+    except OSError:
+        return "n/a"
+
+
+_BLOCK = None
+
+
+def _pin_worker(counter, cpus_per_worker: int) -> None:
+    """Pool initializer: pin this worker to its own block of CPUs before any thread pool exists."""
+    global _BLOCK
+    if cpus_per_worker <= 0:
+        return
+    with counter.get_lock():
+        k = counter.value
+        counter.value += 1
+    cpus = sorted(os.sched_getaffinity(0))
+    n_blocks = max(1, len(cpus) // cpus_per_worker)
+    b = k % n_blocks
+    _BLOCK = set(cpus[b * cpus_per_worker:(b + 1) * cpus_per_worker])
+    os.sched_setaffinity(0, _BLOCK)
 DEFAULT_OUT = HERE / "data" / "frames_posmsec"
 DEFAULT_MANIFEST = HERE / "data" / "manifest.csv"
 
@@ -60,6 +107,7 @@ def process_video_pts(path: Path, landmarker, max_width: int = 640, jitter_ms: f
     t0_ms = None
     last_ts = -1
     forced = 0
+    black = 0
     with video.OrientedVideo(path) as source:
         fps = source.info.fps
         cap = source._cap  # read-only access to the capture OrientedVideo already owns
@@ -75,6 +123,8 @@ def process_video_pts(path: Path, landmarker, max_width: int = 640, jitter_ms: f
             forced += was_forced
             last_ts = ts
 
+            if not frame.any():
+                black += 1  # an exactly-zero frame is what a failed swscale conversion returns
             frame = video.downscale(frame, max_width)
             fh, fw = frame.shape[:2]
             pts = landmarker(frame, ts)
@@ -89,6 +139,7 @@ def process_video_pts(path: Path, landmarker, max_width: int = 640, jitter_ms: f
     df = pd.DataFrame(rows, columns=cols)
     drift = (df.t_s_nominal - df.t_s).abs()
     meta = {"fps": fps, "n_frames": len(df), "forced_monotonic_steps": forced, "jitter_ms": jitter_ms,
+            "n_black_frames": black,
             "max_abs_drift_s": float(drift.max()) if len(df) else float("nan"),
             "detection_rate": float(df.detected.mean()) if len(df) else 0.0,
             "n_nonincreasing_pts": int((np.diff(df.t_s.to_numpy()) <= 0).sum())}
@@ -103,11 +154,29 @@ def run_one(video_id: str, path: str, out_dir: str, jitter_ms: float = 0.0, seed
     t = time.time()
     out = Path(out_dir) / f"{video_id}.parquet"
     rng = np.random.default_rng([seed, zlib.crc32(video_id.encode())]) if jitter_ms > 0 else None
-    with FaceLandmarker() as fl:
-        df, meta = process_video_pts(Path(path), fl, jitter_ms=jitter_ms, rng=rng)
+    import tempfile
+    pids_start = _pids()
+    # Capture this worker's C-level stderr (FFmpeg logs there) for the duration of the video.
+    with tempfile.TemporaryFile(mode="w+b") as err:
+        saved = os.dup(2)
+        os.dup2(err.fileno(), 2)
+        try:
+            with FaceLandmarker() as fl:
+                df, meta = process_video_pts(Path(path), fl, jitter_ms=jitter_ms, rng=rng)
+        finally:
+            os.dup2(saved, 2)
+            os.close(saved)
+        err.seek(0)
+        lines = err.read().decode("utf-8", "replace").splitlines()
+    fatal = [ln for ln in lines if any(m in ln for m in STDERR_FATAL)]
+    if fatal or meta["n_black_frames"]:
+        raise DecodeIntegrityError(f"{video_id}: {len(fatal)} decoder/resource errors, "
+                                   f"{meta['n_black_frames']} all-black frames, pids at start {pids_start}; "
+                                   f"first: {fatal[:1]}")
     df.to_parquet(out, index=False)
     meta.update({"video_id": video_id, "seed": seed, "seconds_elapsed": round(time.time() - t, 1),
-                 "backend": fl.backend})
+                 "backend": fl.backend, "pids_at_start": pids_start,
+                 "cpus": sorted(_BLOCK) if _BLOCK else "all", "n_stderr_lines": len(lines)})
     return meta
 
 
@@ -121,6 +190,8 @@ def main() -> int:
     ap.add_argument("--jitter-ms", type=float, default=0.0,
                     help="uniform +/- jitter on the landmarker timestamp only (noise-floor runs)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--cpus-per-worker", type=int, default=4,
+                    help="pin each worker to its own CPU block (0 = unpinned, the pre-fix behaviour)")
     args = ap.parse_args()
 
     ids = [s.strip() for s in args.ids.read_text().split() if s.strip()]
@@ -137,7 +208,12 @@ def main() -> int:
     print(f"{len(ids)} requested, {len(todo)} to do", flush=True)
 
     log = args.out / "_reextract_log.jsonl"
-    with ProcessPoolExecutor(args.workers) as ex:
+    import multiprocessing as mp
+    if args.cpus_per_worker * args.workers > len(os.sched_getaffinity(0)):
+        raise SystemExit("workers x cpus-per-worker exceeds the CPUs available")
+    counter = mp.Value("i", 0)
+    with ProcessPoolExecutor(args.workers, initializer=_pin_worker,
+                             initargs=(counter, args.cpus_per_worker)) as ex:
         futs = {ex.submit(run_one, i, str(args.root / man.at[i, "relpath"]), str(args.out),
                           args.jitter_ms, args.seed): i
                 for i in todo}
@@ -156,5 +232,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    os.environ.setdefault("OMP_NUM_THREADS", "2")
     raise SystemExit(main())

@@ -1,0 +1,31 @@
+run_at,check,video_id,condition,n_runs,n_distinct_outcomes,outcomes,first_detected_frames
+20261206T193837Z,landmarker start-up,06_0,"all cores, idle, sequential",14,1,ref=14,0
+20261206T193837Z,landmarker start-up,13_0,"all cores, idle, sequential",14,1,ref=14,3
+20261206T193837Z,landmarker start-up,04_0,"all cores, idle, sequential",14,1,new=14,0
+20261206T193837Z,landmarker start-up,04_10,"all cores, idle, sequential",14,1,new=14,0
+20261206T193837Z,landmarker start-up,06_0,"all cores, 14 concurrent, idle",14,1,ref=14,0
+20261206T193837Z,landmarker start-up,13_0,"all cores, 14 concurrent, idle",14,1,ref=14,3
+20261206T193837Z,landmarker start-up,04_0,"all cores, 14 concurrent, idle",14,1,new=14,0
+20261206T193837Z,landmarker start-up,04_10,"all cores, 14 concurrent, idle",14,1,new=14,0
+20261206T193837Z,landmarker start-up,06_0,"all cores, 14 concurrent, 48 busy processes",14,1,ref=14,0
+20261206T193837Z,landmarker start-up,13_0,"all cores, 14 concurrent, 48 busy processes",14,1,ref=14,3
+20261206T193837Z,landmarker start-up,04_0,"all cores, 14 concurrent, 48 busy processes",14,1,new=14,0
+20261206T193837Z,landmarker start-up,04_10,"all cores, 14 concurrent, 48 busy processes",14,1,new=14,0
+20261206T193837Z,landmarker start-up,06_0,"all cores, 14 concurrent, 48 busy, process reuse",14,1,ref=14,0
+20261206T193837Z,landmarker start-up,13_0,"all cores, 14 concurrent, 48 busy, process reuse",14,1,ref=14,3
+20261206T193837Z,landmarker start-up,04_0,"all cores, 14 concurrent, 48 busy, process reuse",14,1,new=14,0
+20261206T193837Z,landmarker start-up,04_10,"all cores, 14 concurrent, 48 busy, process reuse",14,1,new=14,0
+20261206T193837Z,landmarker start-up,06_0,"1 core each, 14 concurrent, 48 busy processes",14,1,ref=14,0
+20261206T193837Z,landmarker start-up,13_0,"1 core each, 14 concurrent, 48 busy processes",14,1,ref=14,3
+20261206T193837Z,landmarker start-up,04_0,"1 core each, 14 concurrent, 48 busy processes",14,1,new=14,0
+20261206T193837Z,landmarker start-up,04_10,"1 core each, 14 concurrent, 48 busy processes",14,1,new=14,0
+20261206T193837Z,landmarker start-up,06_0,"4 cores each, 14 concurrent, idle",14,1,ref=14,0
+20261206T193837Z,landmarker start-up,13_0,"4 cores each, 14 concurrent, idle",14,1,ref=14,3
+20261206T193837Z,landmarker start-up,04_0,"4 cores each, 14 concurrent, idle",14,1,new=14,0
+20261206T193837Z,landmarker start-up,04_10,"4 cores each, 14 concurrent, idle",14,1,new=14,0
+20261206T193837Z,landmarker start-up,06_0,"1 core each, sequential, idle",14,1,ref=14,0
+20261206T193837Z,landmarker start-up,13_0,"1 core each, sequential, idle",14,1,ref=14,3
+20261206T193837Z,landmarker start-up,04_0,"1 core each, sequential, idle",14,1,new=14,0
+20261206T193837Z,landmarker start-up,04_10,"1 core each, sequential, idle",14,1,new=14,0
+20261206T201915Z,decode with cgroup tasks exhausted (40 free),06_0,"clean / starved / clean, first 8 frames",3,2,clean runs identical True; starved == clean False; starved all-black frames 8/8; swscaler errors 0/8/0,
+20261206T201915Z,decode with cgroup tasks exhausted (40 free),13_0,"clean / starved / clean, first 8 frames",3,2,clean runs identical True; starved == clean False; starved all-black frames 0/8; swscaler errors 0/8/0,
