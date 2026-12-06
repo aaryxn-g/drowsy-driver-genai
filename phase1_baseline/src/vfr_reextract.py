@@ -9,6 +9,12 @@ the time axis:
   * t_s_nominal  = idx / fps, the axis extract.py writes, kept beside it for the diff
   * the landmarker receives the PTS-based timestamp (forced strictly increasing; every forced
     step is counted), because MediaPipe VIDEO mode tracks and smooths on timestamps
+  * ts_ms, the integer timestamp actually given to the landmarker, is stored per frame
+
+--jitter-ms J (noise-floor runs, tracker row 2026-12-06 "Experiment 0c") adds uniform noise in
+[-J, +J] ms to the LANDMARKER timestamp only, before rounding; t_s stays the true PTS, so the
+re-run differs from the unjittered one in the tracker's input alone. The generator is seeded per
+video from (--seed, crc32(video_id)), so a jittered run is reproducible.
 
 Output goes to data/frames_posmsec/, so data/frames/ is untouched and the two can be diffed.
 
@@ -32,12 +38,23 @@ DEFAULT_OUT = HERE / "data" / "frames_posmsec"
 DEFAULT_MANIFEST = HERE / "data" / "manifest.csv"
 
 
-def process_video_pts(path: Path, landmarker, max_width: int = 640) -> tuple[pd.DataFrame, dict]:
+def next_timestamp(rel_ms: float, last_ts: int, rng=None, jitter_ms: float = 0.0) -> tuple[int, bool]:
+    """The landmarker timestamp for a frame at rel_ms: optionally jittered, rounded to an int,
+    forced strictly above last_ts. Returns (ts, forced)."""
+    x = rel_ms + (rng.uniform(-jitter_ms, jitter_ms) if jitter_ms > 0 else 0.0)
+    ts = int(round(x))
+    if ts <= last_ts:
+        return last_ts + 1, True
+    return ts, False
+
+
+def process_video_pts(path: Path, landmarker, max_width: int = 640, jitter_ms: float = 0.0,
+                      rng=None) -> tuple[pd.DataFrame, dict]:
     import cv2
     from . import geometry, video
     from .extract import FEATURE_COLUMNS
 
-    cols = FEATURE_COLUMNS[:2] + ["t_s_nominal", "pos_msec"] + FEATURE_COLUMNS[2:]
+    cols = FEATURE_COLUMNS[:2] + ["t_s_nominal", "pos_msec", "ts_ms"] + FEATURE_COLUMNS[2:]
     rows: list[dict] = []
     idx = 0
     t0_ms = None
@@ -54,17 +71,15 @@ def process_video_pts(path: Path, landmarker, max_width: int = 640) -> tuple[pd.
             if t0_ms is None:
                 t0_ms = pos
             rel_ms = pos - t0_ms
-            ts = int(round(rel_ms))
-            if ts <= last_ts:
-                ts = last_ts + 1
-                forced += 1
+            ts, was_forced = next_timestamp(rel_ms, last_ts, rng, jitter_ms)
+            forced += was_forced
             last_ts = ts
 
             frame = video.downscale(frame, max_width)
             fh, fw = frame.shape[:2]
             pts = landmarker(frame, ts)
             row = {"frame": idx, "t_s": rel_ms / 1000.0, "t_s_nominal": idx / fps,
-                   "pos_msec": pos, "detected": pts is not None}
+                   "pos_msec": pos, "ts_ms": ts, "detected": pts is not None}
             if pts is None:
                 row.update({c: float("nan") for c in FEATURE_COLUMNS[3:]})
             else:
@@ -73,23 +88,25 @@ def process_video_pts(path: Path, landmarker, max_width: int = 640) -> tuple[pd.
             idx += 1
     df = pd.DataFrame(rows, columns=cols)
     drift = (df.t_s_nominal - df.t_s).abs()
-    meta = {"fps": fps, "n_frames": len(df), "forced_monotonic_steps": forced,
+    meta = {"fps": fps, "n_frames": len(df), "forced_monotonic_steps": forced, "jitter_ms": jitter_ms,
             "max_abs_drift_s": float(drift.max()) if len(df) else float("nan"),
             "detection_rate": float(df.detected.mean()) if len(df) else 0.0,
             "n_nonincreasing_pts": int((np.diff(df.t_s.to_numpy()) <= 0).sum())}
     return df, meta
 
 
-def run_one(video_id: str, path: str, out_dir: str) -> dict:
+def run_one(video_id: str, path: str, out_dir: str, jitter_ms: float = 0.0, seed: int = 0) -> dict:
     import cv2
+    import zlib
     cv2.setNumThreads(1)
     from .landmarks import FaceLandmarker
     t = time.time()
     out = Path(out_dir) / f"{video_id}.parquet"
+    rng = np.random.default_rng([seed, zlib.crc32(video_id.encode())]) if jitter_ms > 0 else None
     with FaceLandmarker() as fl:
-        df, meta = process_video_pts(Path(path), fl)
+        df, meta = process_video_pts(Path(path), fl, jitter_ms=jitter_ms, rng=rng)
     df.to_parquet(out, index=False)
-    meta.update({"video_id": video_id, "seconds_elapsed": round(time.time() - t, 1),
+    meta.update({"video_id": video_id, "seed": seed, "seconds_elapsed": round(time.time() - t, 1),
                  "backend": fl.backend})
     return meta
 
@@ -101,6 +118,9 @@ def main() -> int:
     ap.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--jitter-ms", type=float, default=0.0,
+                    help="uniform +/- jitter on the landmarker timestamp only (noise-floor runs)")
+    ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
     ids = [s.strip() for s in args.ids.read_text().split() if s.strip()]
@@ -112,11 +132,14 @@ def main() -> int:
         raise SystemExit("refusing to write into data/frames")
     args.out.mkdir(parents=True, exist_ok=True)
     todo = [i for i in ids if not (args.out / f"{i}.parquet").exists()]
+    # Longest first, so the pool does not end waiting on one long video.
+    todo.sort(key=lambda i: -(args.root / man.at[i, "relpath"]).stat().st_size)
     print(f"{len(ids)} requested, {len(todo)} to do", flush=True)
 
     log = args.out / "_reextract_log.jsonl"
     with ProcessPoolExecutor(args.workers) as ex:
-        futs = {ex.submit(run_one, i, str(args.root / man.at[i, "relpath"]), str(args.out)): i
+        futs = {ex.submit(run_one, i, str(args.root / man.at[i, "relpath"]), str(args.out),
+                          args.jitter_ms, args.seed): i
                 for i in todo}
         for k, f in enumerate(as_completed(futs), 1):
             try:
