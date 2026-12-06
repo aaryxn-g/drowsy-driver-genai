@@ -1,0 +1,137 @@
+"""Experiment 0 follow-up, Step 2: re-extract the variable-frame-rate videos on a PTS time axis.
+
+Pre-registered in PROJECT_TRACKER.md (commit 77e47ab). extract.py and video.py are NOT
+modified: this module reuses OrientedVideo, downscale, the same landmarker and
+geometry.frame_features unchanged, and differs from extract.process_video in one thing only,
+the time axis:
+
+  * t_s          = (CAP_PROP_POS_MSEC of this frame - that of frame 0) / 1000
+  * t_s_nominal  = idx / fps, the axis extract.py writes, kept beside it for the diff
+  * the landmarker receives the PTS-based timestamp (forced strictly increasing; every forced
+    step is counted), because MediaPipe VIDEO mode tracks and smooths on timestamps
+
+Output goes to data/frames_posmsec/, so data/frames/ is untouched and the two can be diffed.
+
+Usage:
+    python -m src.vfr_reextract --root /home/Shivang/data/UTA-RLDD --ids ids.txt --workers 12
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent.parent
+DEFAULT_OUT = HERE / "data" / "frames_posmsec"
+DEFAULT_MANIFEST = HERE / "data" / "manifest.csv"
+
+
+def process_video_pts(path: Path, landmarker, max_width: int = 640) -> tuple[pd.DataFrame, dict]:
+    import cv2
+    from . import geometry, video
+    from .extract import FEATURE_COLUMNS
+
+    cols = FEATURE_COLUMNS[:2] + ["t_s_nominal", "pos_msec"] + FEATURE_COLUMNS[2:]
+    rows: list[dict] = []
+    idx = 0
+    t0_ms = None
+    last_ts = -1
+    forced = 0
+    with video.OrientedVideo(path) as source:
+        fps = source.info.fps
+        cap = source._cap  # read-only access to the capture OrientedVideo already owns
+        while True:
+            frame = source.read()
+            if frame is None:
+                break
+            pos = float(cap.get(cv2.CAP_PROP_POS_MSEC))
+            if t0_ms is None:
+                t0_ms = pos
+            rel_ms = pos - t0_ms
+            ts = int(round(rel_ms))
+            if ts <= last_ts:
+                ts = last_ts + 1
+                forced += 1
+            last_ts = ts
+
+            frame = video.downscale(frame, max_width)
+            fh, fw = frame.shape[:2]
+            pts = landmarker(frame, ts)
+            row = {"frame": idx, "t_s": rel_ms / 1000.0, "t_s_nominal": idx / fps,
+                   "pos_msec": pos, "detected": pts is not None}
+            if pts is None:
+                row.update({c: float("nan") for c in FEATURE_COLUMNS[3:]})
+            else:
+                row.update(geometry.frame_features(pts, fw, fh))
+            rows.append(row)
+            idx += 1
+    df = pd.DataFrame(rows, columns=cols)
+    drift = (df.t_s_nominal - df.t_s).abs()
+    meta = {"fps": fps, "n_frames": len(df), "forced_monotonic_steps": forced,
+            "max_abs_drift_s": float(drift.max()) if len(df) else float("nan"),
+            "detection_rate": float(df.detected.mean()) if len(df) else 0.0,
+            "n_nonincreasing_pts": int((np.diff(df.t_s.to_numpy()) <= 0).sum())}
+    return df, meta
+
+
+def run_one(video_id: str, path: str, out_dir: str) -> dict:
+    import cv2
+    cv2.setNumThreads(1)
+    from .landmarks import FaceLandmarker
+    t = time.time()
+    out = Path(out_dir) / f"{video_id}.parquet"
+    with FaceLandmarker() as fl:
+        df, meta = process_video_pts(Path(path), fl)
+    df.to_parquet(out, index=False)
+    meta.update({"video_id": video_id, "seconds_elapsed": round(time.time() - t, 1),
+                 "backend": fl.backend})
+    return meta
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", required=True, type=Path)
+    ap.add_argument("--ids", required=True, type=Path, help="one video_id per line")
+    ap.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--workers", type=int, default=8)
+    args = ap.parse_args()
+
+    ids = [s.strip() for s in args.ids.read_text().split() if s.strip()]
+    man = pd.read_csv(args.manifest, dtype=str).set_index("video_id")
+    missing = [i for i in ids if i not in man.index or not (args.root / man.at[i, "relpath"]).exists()]
+    if missing:
+        raise SystemExit(f"videos missing: {missing}")
+    if args.out.resolve() == (HERE / "data" / "frames").resolve():
+        raise SystemExit("refusing to write into data/frames")
+    args.out.mkdir(parents=True, exist_ok=True)
+    todo = [i for i in ids if not (args.out / f"{i}.parquet").exists()]
+    print(f"{len(ids)} requested, {len(todo)} to do", flush=True)
+
+    log = args.out / "_reextract_log.jsonl"
+    with ProcessPoolExecutor(args.workers) as ex:
+        futs = {ex.submit(run_one, i, str(args.root / man.at[i, "relpath"]), str(args.out)): i
+                for i in todo}
+        for k, f in enumerate(as_completed(futs), 1):
+            try:
+                meta = f.result()
+            except Exception as exc:
+                print(f"[{k}/{len(todo)}] {futs[f]} FAILED {exc!r}", flush=True)
+                continue
+            with log.open("a") as fh:
+                fh.write(json.dumps(meta) + "\n")
+            print(f"[{k}/{len(todo)}] {meta['video_id']} {meta['n_frames']} frames "
+                  f"drift {meta['max_abs_drift_s']:.3f}s forced {meta['forced_monotonic_steps']} "
+                  f"{meta['seconds_elapsed']}s", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("OMP_NUM_THREADS", "2")
+    raise SystemExit(main())
