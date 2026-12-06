@@ -96,7 +96,7 @@ def next_timestamp(rel_ms: float, last_ts: int, rng=None, jitter_ms: float = 0.0
 
 
 def process_video_pts(path: Path, landmarker, max_width: int = 640, jitter_ms: float = 0.0,
-                      rng=None) -> tuple[pd.DataFrame, dict]:
+                      rng=None, landmarker_ts: str = "pts") -> tuple[pd.DataFrame, dict]:
     import cv2
     from . import geometry, video
     from .extract import FEATURE_COLUMNS
@@ -119,7 +119,9 @@ def process_video_pts(path: Path, landmarker, max_width: int = 640, jitter_ms: f
             if t0_ms is None:
                 t0_ms = pos
             rel_ms = pos - t0_ms
-            ts, was_forced = next_timestamp(rel_ms, last_ts, rng, jitter_ms)
+            # "nominal" replays the committed extractor's timestamps, round(1000 idx / fps)
+            ts_src = rel_ms if landmarker_ts == "pts" else 1000.0 * idx / fps
+            ts, was_forced = next_timestamp(ts_src, last_ts, rng, jitter_ms)
             forced += was_forced
             last_ts = ts
 
@@ -146,7 +148,8 @@ def process_video_pts(path: Path, landmarker, max_width: int = 640, jitter_ms: f
     return df, meta
 
 
-def run_one(video_id: str, path: str, out_dir: str, jitter_ms: float = 0.0, seed: int = 0) -> dict:
+def run_one(video_id: str, path: str, out_dir: str, jitter_ms: float = 0.0, seed: int = 0,
+            landmarker_ts: str = "pts") -> dict:
     import cv2
     import zlib
     cv2.setNumThreads(1)
@@ -162,7 +165,8 @@ def run_one(video_id: str, path: str, out_dir: str, jitter_ms: float = 0.0, seed
         os.dup2(err.fileno(), 2)
         try:
             with FaceLandmarker() as fl:
-                df, meta = process_video_pts(Path(path), fl, jitter_ms=jitter_ms, rng=rng)
+                df, meta = process_video_pts(Path(path), fl, jitter_ms=jitter_ms, rng=rng,
+                                             landmarker_ts=landmarker_ts)
         finally:
             os.dup2(saved, 2)
             os.close(saved)
@@ -190,6 +194,8 @@ def main() -> int:
     ap.add_argument("--jitter-ms", type=float, default=0.0,
                     help="uniform +/- jitter on the landmarker timestamp only (noise-floor runs)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--landmarker-ts", choices=["pts", "nominal"], default="pts",
+                    help="nominal = round(1000 idx/fps), the committed extract.py timestamps")
     ap.add_argument("--cpus-per-worker", type=int, default=4,
                     help="pin each worker to its own CPU block (0 = unpinned, the pre-fix behaviour)")
     args = ap.parse_args()
@@ -215,7 +221,7 @@ def main() -> int:
     with ProcessPoolExecutor(args.workers, initializer=_pin_worker,
                              initargs=(counter, args.cpus_per_worker)) as ex:
         futs = {ex.submit(run_one, i, str(args.root / man.at[i, "relpath"]), str(args.out),
-                          args.jitter_ms, args.seed): i
+                          args.jitter_ms, args.seed, args.landmarker_ts): i
                 for i in todo}
         for k, f in enumerate(as_completed(futs), 1):
             try:
