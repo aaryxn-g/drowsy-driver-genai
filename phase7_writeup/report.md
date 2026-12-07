@@ -235,6 +235,33 @@ dataset has a ceiling set partly by these subjects, and that ceiling is a proper
 of the model. The one signal that survives in them, reopening speed, is a velocity feature that the
 detector barely uses.
 
+**Few-shot personalisation does not reach them.** *Pre-registered in `PROJECT_TRACKER.md` (`ef2bc27`)
+before it ran. Source: `phase1_baseline/results/fewshot_personalisation.csv`, batch
+`20261207T082721Z-b32236`; code `src/fewshot.py`.*
+
+- *The design.* For each held-out subject, the detector was retrained with k of that subject's own
+  labelled 60 s windows added, k = 1, 2, 4 or 8, five seeds.
+- *The leakage control,* asserted in code on every fit: the k windows come only from the subject's alert and
+  low-vigilant videos, never the drowsy video being predicted, and they are removed from evaluation.
+- *The rule:* effective only if the eight's drowsy recall at k = 8 exceeds 0.25 and beats k = 0 in every
+  seed. At k = 0 the votes are identical to the detector's own, as they must be.
+
+| k | The eight: accuracy / drowsy recall | The other 52: accuracy / drowsy recall |
+|---|---|---|
+| 0 | 40.0% / 0 of 40 | 64.4% / 52.2% |
+| 1 | 39.2% / 0 of 40 | 65.1% / 54.1% |
+| 2 | 39.2% / 0 of 40 | 66.5% / 53.3% |
+| 4 | 44.2% / 0 of 40 | 67.5% / 51.1% |
+| 8 | 48.3% / 0 of 40 | 68.6% / 51.5% |
+
+**Ineffective, by the pre-registered rule: 0 of 40 at every k.** This strengthens the ceiling claim. Eight
+labelled examples of a subject's own alert and low-vigilant eyes do not let the detector find drowsiness in
+that subject's drowsy video. That is the expected result if their eyelids do not carry it, and not the
+expected result if the failure were one of calibration. Drowsy recall does not move for the other 52
+either. The accuracy that does rise with k is gained on the alert and low-vigilant videos the calibration
+windows come from. Adjacent windows overlap by half, so part of that gain is information from the same
+recording, not personalisation, and it should not be read as one.
+
 ### 2.6 What carries the detector (post-hoc, pre-correction table)
 
 *Post-hoc; definitions committed in `b495a48` before computing. Source:
