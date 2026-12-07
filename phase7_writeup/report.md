@@ -40,10 +40,12 @@ anything, which an external measurement then demonstrated rather than merely sus
 - For the primary restricted detector, the one used in the paired comparison, no demographic axis shows
   a gap larger than shuffling group labels produces. Its skin-tone gap is 18.5 macro-F1 points against a
   chance mean of 10.6 (p 0.089; before the correction 14.3 against 10.7, p 0.25). The statement is
-  narrowed to that model on purpose. The full-feature control's skin-tone gap is **20.2, p 0.047**. That
-  is not a finding, for three reasons: it is uncorrected for multiplicity, and Bonferroni requires 0.005
-  or stricter; the primary model gives p 0.089 for the same gap; and seed alone, with the subjects held
-  fixed, pushes the skin-tone gap past its own chance 95th percentile in 6 of 20 runs (Section 3.1).
+  narrowed to that model on purpose. The full-feature control's skin-tone gap is **20.2, p 0.047** (SD
+  form p 0.037). That is not a finding, for three reasons. It is uncorrected for multiplicity, and
+  Bonferroni requires 0.005 or stricter. The primary model gives p 0.089 for the same gap. And on the full
+  model itself, with the subjects fixed, only 4 of 20 seeds cross p 0.05 (5 of 20 on the SD form). The
+  gap is above its chance mean in all 20 seeds, though, so a real skin-tone difference of about this size
+  is not ruled out; it is not established (Section 3.1).
 - Detecting a 10-point gap at 80% power would need about 110 subjects per group. At this dataset's group
   sizes, power is 16% to 25%.
 - **That null is a power failure, not evidence of fairness, and for the glasses axis this is now shown.**
@@ -458,11 +460,25 @@ other one.
    p below 0.005; counting all three metrics, the threshold is stricter still. p 0.047 fails either way.
 2. **The primary model does not show it.** The restricted detector, the one pre-specified for Phase 4,
    gives p 0.089 for the same skin-tone gap.
-3. **Seed alone produces gaps this size.** In Experiment 4 (Section 3.3), 20 runs on the same 60
-   subjects that differ only in random seed put the skin-tone gap anywhere from 12.6 to 23.9 points, and 6
-   of the 20 exceed their own chance 95th percentile. 20.2 lies inside that range. That spread was
-   measured on the restricted model; the full-feature model was not run through the learning curve, so this
-   is the closest available evidence, not an exact match.
+3. **On the full model itself, crossing 0.05 depends on the seed.** *Experiment 4b, pre-registered in
+   `PROJECT_TRACKER.md` (`f891ccc`) before it ran. Source: `phase1_baseline/results/seed_spread_full.csv`,
+   batch `20261207T095924Z-0fdd62`; code `src/seed_spread_full.py`.* This reason first rested on
+   Experiment 4, which ran only the restricted model, so it did not apply to the model the p-value comes
+   from. The full-feature model was therefore re-run 20 times on all 60 subjects, differing only in seed,
+   with 2000 label permutations per seed. Seeds 0 to 4 pooled reproduce the 20.2 and the SD form's 8.9
+   exactly. The pre-registered rule supported this reason only if the 20 single-seed max-min gaps span
+   20.2. They do: they run from **12.3 to 21.9** (median 19.2), and 5 of the 20 reach 20.2 or more. Only
+   **4 of 20 seeds** exceed their own chance 95th percentile (p 0.030 to 0.048). The other 16 do not (median
+   p 0.086 over all 20). The SD form runs from 5.8 to 10.2, with **5 of 20** above their own 95th
+   percentile.
+
+**What reason three supports, and what it does not.** It supports this: p below 0.05 is not a stable
+property of this model on these subjects, because most seeds miss it. It does not show that the gap is
+noise. **Every one of the 20 seeds puts the gap above its chance mean** (median 19.2 against about 10.7),
+in both forms. The full-feature model's skin-tone gap is consistently about twice what shuffled labels
+produce. What fails is establishing it. At this dataset's group sizes (Section 3.3), a gap of this size is
+right at the edge of what a permutation test can confirm. So the right reading is "not established", and
+not "absent".
 
 It is reported as the closest the audit comes to a gap, not as one. Medium is the worst group in both
 models (Section 3.2).
@@ -606,10 +622,12 @@ only in the model's random seed. Seed alone moves:
 - the skin-tone gap, from 12.6 to 23.9 points;
 - whether the gap clears its own chance 95th percentile: it does in 6 of the 20 seeds (30%).
 
-The full-feature control's 20.2 at p 0.047 (Section 3.1) falls inside that range. Strictly, the range
-is the restricted model's, since the full-feature model was not run through the learning curve. A subgroup gap
-measured on this dataset with one seed, or five, can look significant or not depending on the seed, which
-is the power argument seen directly.
+This range belongs to the restricted model. The full-feature control's 20.2 at p 0.047 (SD form p 0.037)
+was checked against its own model's seed spread in Experiment 4b (Section 3.1). There, 20 seeds on the same
+60 subjects give 12.3 to 21.9 points, and 4 of 20 seeds cross their chance 95th percentile (5 of 20 on the
+SD form). Both models show the same pattern. The gap sits above its chance mean in every seed, but
+whether it clears p 0.05 depends on the seed. A subgroup gap measured on this dataset with one seed, or
+five, can look significant or not depending on the seed. That is the power argument seen directly.
 
 ### 3.4 The glasses null is a demonstrated power failure, not evidence of no effect
 
@@ -1330,10 +1348,11 @@ written down as a deviation before the run it governed:
 | Experiment 2, ROC and subgroup false alarms | `eb825f5` | no subgroup difference exceeds its null |
 | Experiment 3, few-shot personalisation | `ef2bc27` | ineffective (0 of 40 at every k) |
 | Experiment 4, learning curve | `3470be5` | descriptive, no criterion |
+| Experiment 4b, full-feature seed spread | `f891ccc` | spread 12.3-21.9 contains 20.2: reason three supported; 4 of 20 seeds cross p 0.05 |
 | Experiment 5, HMM smoothing (GRU not run) | `2683d99` | no improvement |
 
 **Three criteria were found defective during the generator work. They were handled differently, and the
-difference is the point.** (Four more, from the feature-extraction re-run and its reproducibility check,
+difference is the point.** (Five more, from the feature-extraction re-run, its reproducibility check and the final correction pass,
 are in Section 7.2.)
 
 1. **The within-clip baseline: retired.** Gate 4's primary criterion scored synthetic PERCLOS against each
@@ -1492,10 +1511,10 @@ nullity passed its pre-registered survival test: all eight subjects still show n
 none of the four eye-level effect sizes reaches +0.25 in the cohort's direction. One criterion crossed
 its threshold: the velocity ablation's criterion 1 (Section 6.3).
 
-### 7.2 Four specification errors in Experiment 0 to 0c
+### 7.2 Five specification errors in Experiment 0 to 0c and the correction pass
 
 Each was logged as a deviation before the computation it governed (`PROJECT_TRACKER.md`, rows `d5dc0a3`,
-`37b70a1`, `a518e03` and `80e4155`).
+`37b70a1`, `a518e03` and `80e4155`; the fifth in the correction-pass row of 2026-12-07).
 
 1. **The constant-frame-rate equivalence claim, withdrawn.** It held that videos outside the 43 needed no
    re-extraction. 29_5, with 28 ms of drift, disproved it, because the landmarker's smoothing responds to
@@ -1538,15 +1557,27 @@ Each was logged as a deviation before the computation it governed (`PROJECT_TRAC
    happened not to be reproducible. It also measured something about the detector itself (Section 8): on
    60 subjects, an input perturbation of 1e-13 moves seed-level accuracy by points and the full-feature
    skin-tone gap by about 4. It was caught only because a later script (the calibrated label-consistency
-rates) was required to reproduce the logged values before writing anything; the twice-repeat rule now
-applies that check to every fit.
+   rates) was required to reproduce the logged values before writing anything; the twice-repeat rule now
+   applies that check to every fit.
+5. **A correction request that asserted the state of the report without checking it.** The final
+   correction pass was briefed on the premise that the report still quoted 60.7% three-class accuracy from
+   the superseded batch `eb1e0c`, and that every figure had to be corrected to the pinned run. Reading the
+   file before editing showed that premise was false. The report already carried the pinned 61.2% (macro
+   F1 59.8, binary 85.9, full-feature 61.6), and the only "60.7" in it is a pre-correction group F1,
+   correctly labelled. Acting on the assertion would have meant "correcting" numbers that were already
+   right. What did need changing was smaller: several *source citations* still named superseded files
+   beside correct values. The same pass found a second instance of the pattern. The Experiment 1
+   pre-registration stated NTHU-DDD as 15 frames per second, which is true of its night scenarios. The day
+   footage actually analysed measures 29.1 to 30.5 (`nthu_video_features.csv`). Neither error changed a
+   result. Both were statements about the data made from memory rather than from the file.
 
-**The common pattern: each criterion was written before the mechanism it was meant to capture was
-understood.** The equivalence claim assumed timing errors act through drift; they act through the
+**The common pattern: each asserted a state of the data, or of the mechanism behind it, instead of
+checking it. Each criterion was written before the mechanism it was meant to capture was understood.** The equivalence claim assumed timing errors act through drift; they act through the
 landmarker. Arm 2 used set membership as a proxy for impact before impact could be measured. The
 operative floor modelled as noise what turned out to be a bug. The OpenMP hypothesis blamed thread
 scheduling for what was a package-set difference, and testing it rather than assuming it is what found the
-real cause. In each case the record shows the error and
+real cause. The fifth is the same failure one level up: a belief about what the report and the data
+contained, asserted instead of read. In each case the record shows the error and
 the correction separately, and none of the corrections was used to move a verdict.
 
 
@@ -1582,8 +1613,11 @@ thresholds. The eight subjects' drowsy videos get 1 of 40 votes right at 0.38 an
 
 - Sixty subjects, 9 women and none of African descent (`phase0_scoping/dataset_decision.md`).
 - For the primary restricted detector, no subgroup gap exceeds its chance baseline. The full-feature
-  control's skin-tone gap reaches p 0.047 uncorrected, which fails multiplicity correction and lies within
-  seed-only variation (Section 3.1). Power to detect a 10-point gap is 16% to 25% (Section 3.3).
+  control's skin-tone gap reaches p 0.047 uncorrected (SD form p 0.037). That fails multiplicity
+  correction, the primary model does not show it (p 0.089), and on the full model itself only 4 of 20
+  seeds cross p 0.05 (Experiment 4b). The gap is above its chance mean in every seed, so it is not
+  established, but it is not shown to be absent either (Section 3.1). Power to detect a 10-point gap is
+  16% to 25% (Section 3.3).
 - Every subgroup statement in this report is descriptive.
 
 **Skin tone is apparent tone.**
@@ -1763,8 +1797,10 @@ Phase 4 paired design also needs its own power simulation.
 **Neither achieved the project's aim.**
 
 - On 60 subjects, no demographic gap exceeds its null for the primary restricted detector, and none could
-  be established at the available power. The full-feature control's skin-tone gap (20.2, p 0.047) does
-  not survive correction for multiple comparisons and is inside the range seed alone produces.
+  be established at the available power. The full-feature control's skin-tone gap (20.2, p 0.047; SD form
+  p 0.037) does not survive correction for multiple comparisons. The primary model does not show it. And
+  on its own model it crosses p 0.05 in only 4 of 20 seeds, while staying above its chance mean in all 20.
+  It is a candidate for a properly powered study, not a finding.
 - The synthetic clips lose 18.7 points of label agreement against their own drivers in the calibrated
   configurations on the corrected table (22.3 before the timestamp correction), and 22.4 over all clips
   against a 10-point limit, so they cannot be used as labelled training data.
@@ -1794,7 +1830,7 @@ its effort on label consistency rather than on cue fidelity.
 | Eight non-responders (exploratory) | `phase1_baseline/results/exp0c_nonresponders_st1.csv`, `exp0c_nonresponder_accuracy_st1.csv`, `exp0c_section25_st1.json`; pre-correction `exploratory_perclos_nonresponders.csv`, `exploratory_nonresponder_accuracy.csv` |
 | ROC, operating point, subgroup false alarms (Experiment 2) | `phase1_baseline/results/roc_operating_point.csv`; figures `fig8_roc.png`, `fig9_subgroup_far.png` |
 | Cross-dataset transfer (Experiment 1) | `phase1_baseline/results/cross_dataset.csv` |
-| Few-shot personalisation, learning curve, HMM smoothing (Experiments 3 to 5) | `phase1_baseline/results/fewshot_personalisation.csv`, `learning_curve.csv`, `hmm_smoothing.csv` |
+| Few-shot personalisation, learning curve and full-feature seed spread, HMM smoothing (Experiments 3 to 5) | `phase1_baseline/results/fewshot_personalisation.csv`, `learning_curve.csv`, `seed_spread_full.csv` (4b), `hmm_smoothing.csv` |
 | Reproducibility: load test, blink-limit robustness | `phase1_baseline/results/repro_loadtest.csv`, `blink_threshold_sensitivity.csv` |
 | Gate 4 to QC re-pilot | `phase2_generator/pilot_report.md`, `phase2_generator/pilot/results/*`, `pilot/calibration/transfer_curves.csv` |
 | Label consistency and velocity ablation | `phase2_generator/pilot/results/label_consistency_*`, `velocity_ablation_*` |
