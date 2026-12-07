@@ -32,10 +32,18 @@ anything, which an external measurement then demonstrated rather than merely sus
 - The baseline is a leave-one-fold-out detector on UTA-RLDD with subject-level folds enforced in code. It
   reaches 61.2% 3-class video accuracy [95% CI 55.2, 67.3] on the feature set used for the paired
   comparison (62.1% before the timestamp correction). That CI contains the published 65.2%.
-- For the detector used in the paired comparison, no demographic axis shows a gap larger than shuffling
-  group labels produces. The headline skin-tone gap is 18.5 macro-F1 points against a chance mean of 10.6
-  (p 0.089; before the correction 14.3 against 10.7, p 0.25). The full-feature control's skin-tone gap is
-  20.2 at p 0.047, which does not survive correction for the ten gaps tested (Section 3.1).
+- **It separates alert from drowsy well, and this is the strongest result in the project.** Per video,
+  AUC is **0.938 [0.896, 0.972]** and average precision **0.951 [0.917, 0.978]**. At a threshold chosen on
+  the training folds only, the false-alarm rate is **8.3%** (5 of 60 alert videos) at **79.0%** drowsy
+  recall. False-alarm rates do not differ between subgroups beyond what shuffled labels produce
+  (Section 3.7, Figures 8 and 9).
+- For the primary restricted detector, the one used in the paired comparison, no demographic axis shows
+  a gap larger than shuffling group labels produces. Its skin-tone gap is 18.5 macro-F1 points against a
+  chance mean of 10.6 (p 0.089; before the correction 14.3 against 10.7, p 0.25). The statement is
+  narrowed to that model on purpose. The full-feature control's skin-tone gap is **20.2, p 0.047**. That
+  is not a finding, for three reasons: it is uncorrected for multiplicity, and Bonferroni requires 0.005
+  or stricter; the primary model gives p 0.089 for the same gap; and seed alone, with the subjects held
+  fixed, pushes the skin-tone gap past its own chance 95th percentile in 6 of 20 runs (Section 3.1).
 - Detecting a 10-point gap at 80% power would need about 110 subjects per group. At this dataset's group
   sizes, power is 16% to 25%.
 - **That null is a power failure, not evidence of fairness, and for the glasses axis this is now shown.**
@@ -69,6 +77,13 @@ anything, which an external measurement then demonstrated rather than merely sus
   eye-openness span shrinks 28% and drowsy-video PERCLOS falls 0.161. A fairness axis can therefore
   degrade through amplitude loss while a detection-rate fairness metric stays flat.
 - Infrared tracking is the binding limit: 75.4% detection against 97.9% or better on UTA-RLDD.
+- **Across datasets, the ranking transfers and the threshold does not.** A video-level model on seven
+  eye-level features, trained on one dataset and tested on the other, passes the pre-registered bar in
+  both directions (66.1% and 67.2% against bars of 60.0% and 60.8%; AUC 0.883 and 0.733). But the UTA-trained
+  model calls 82% of NTHU videos drowsy, and the NTHU-trained model calls 21% of UTA videos drowsy, against
+  about half in each. Within-dataset references on the same features are 78.5% (UTA-RLDD) and 83.1%
+  (NTHU-DDD). NTHU's drowsiness is acted, and its features use the unaudited constant-frame-rate clock
+  (Section 4.4).
 
 The project therefore ends without a Phase 4 retraining sweep. It establishes four things:
 
@@ -77,7 +92,9 @@ The project therefore ends without a Phase 4 retraining sweep. It establishes fo
   within subject recovers what recruiting more subjects was supposed to buy;
 - something about calm synthetic faces reads as drowsy to the detector, and it is not eye closure;
 - the eye-closure feature itself transfers to an unseen dataset and sensor, so the failure above is
-  not a failure of the measurement.
+  not a failure of the measurement;
+- the real-data detector ranks alert against drowsy well (AUC 0.938), and its decision threshold, not
+  its ranking, is what has to be recalibrated for a new population.
 
 ---
 
@@ -118,7 +135,7 @@ in `PROJECT_TRACKER.md`):
 All 182 videos were extracted: 180 recordings, two of which are split in two. Mean PERCLOS80 rises
 monotonically across the three labelled states: **0.040 alert, 0.126 low vigilant, 0.266 drowsy** on the
 corrected table, identical to three decimals before and after the correction; the largest class-mean
-shift is 0.00014 (`phase1_baseline/results/exp0c_headline.csv`; `PROJECT_TRACKER.md`, Gate 3 row and
+shift is 0.00014 (`phase1_baseline/results/exp0c_headline_st1.csv`; `PROJECT_TRACKER.md`, Gate 3 row and
 Experiment 0c results row). Figure 1 shows the spread. The class means separate, but the distributions overlap heavily: many drowsy videos sit at
 alert-level PERCLOS. Section 2.5 returns to them.
 
@@ -173,7 +190,7 @@ pre-correction table and was not repeated; the choice it made was fixed before t
 `20261201T114013Z-c7cf5e` and `20261125T063830Z-0ebb2f`. CIs are subject-level bootstrap (2,000 resamples)
 of the pooled-seed predictions. Every corrected value lies inside its pre-correction CI. The windowed
 batches were run single-threaded with the environment's own packages and reproduced twice before logging;
-the first corrected batches of 2026-12-06 did not reproduce and are superseded (Section 8).*
+the first corrected batches of 2026-12-06 did not reproduce and are superseded (Section 7.2, item 4).*
 
 **Temporal smoothing does not close the gap to HM-LSTM.** *Pre-registered in `PROJECT_TRACKER.md`
 (`2683d99`) before it ran; step 1 only, the GRU was not run. Source:
@@ -212,7 +229,7 @@ this dataset's video-level labels do not provide.
 ### 2.5 Eight subjects whose eyes do not show their drowsiness (exploratory)
 
 *Exploratory and descriptive; not pre-registered. Source: `phase1_baseline/src/exploratory.py`, outputs
-`results/exp0c_nonresponders.csv` and `results/exp0c_nonresponder_accuracy.csv` on the corrected table
+`results/exp0c_nonresponders_st1.csv` and `results/exp0c_nonresponder_accuracy_st1.csv` on the corrected table
 (pre-correction: `results/exploratory_perclos_nonresponders.csv`, `exploratory_nonresponder_accuracy.csv`).
 Experiment 0c pre-registered a survival test for this finding (`d5dc0a3`); it survives (Section 7.1).*
 
@@ -419,7 +436,8 @@ Age is collapsed to 18-25 against 26+. Groups under 3 subjects, and `unknown` or
 kept out of every gap.
 
 **Read this section with Section 3.4 in hand.** Its headline is that no demographic axis shows a gap
-above chance for the detector used in the paired comparison. That is a statement about what this instrument could resolve on 60 subjects, not about
+above chance for the primary restricted detector, the one used in the paired comparison; it does not
+extend to the full-feature control (Section 3.1). That is a statement about what this instrument could resolve on 60 subjects, not about
 what is there, and for one axis the difference is no longer hypothetical: an external paired
 measurement (Section 4.2) finds a real glasses effect that both of this section's instruments missed.
 
@@ -428,11 +446,26 @@ measurement (Section 4.2) finds a real glasses effect that both of this section'
 The audit adds a permutation null. Group labels are shuffled across subjects 2000 times, the gap is
 recomputed each time, and the result shows how large a gap these group sizes produce with no real group
 difference at all. **For the restricted detector, the one Phase 4 pairs against, no axis has a macro-F1
-gap above that chance level.** One gap in the audit crosses p 0.05: the full-feature control's skin-tone
-gap, **20.2** [6.4, 38.9] against a chance mean of 10.4, **p 0.047** (11.1, p 0.40 before the
-correction). Five axes were tested on two feature sets, so ten max-min gaps; at a Bonferroni threshold of
-0.005 it is not significant, and the restricted detector's skin-tone gap sits at p 0.089. It is reported as the closest the audit comes to a gap, not as one. Medium is the worst group
-in both (Section 3.2).
+gap above that chance level.** The statement is limited to that model, because it is not true of the
+other one.
+
+**The full-feature control's skin-tone gap is 20.2 [6.4, 38.9] against a chance mean of 10.4, p 0.047**
+(11.1, p 0.40 before the correction; its SD form gives p 0.037). It is the first gap in the project below
+0.05, and it is not counted as a finding, for three separate reasons:
+
+1. **Multiplicity, uncorrected.** Five axes were each scored on three gap metrics (max-min, SD of group
+   F1, equalized odds) and on two feature sets. Counting only the ten max-min gaps, Bonferroni requires
+   p below 0.005; counting all three metrics, the threshold is stricter still. p 0.047 fails either way.
+2. **The primary model does not show it.** The restricted detector, the one pre-specified for Phase 4,
+   gives p 0.089 for the same skin-tone gap.
+3. **Seed alone produces gaps this size.** In Experiment 4 (Section 3.3), 20 runs on the same 60
+   subjects that differ only in random seed put the skin-tone gap anywhere from 12.6 to 23.9 points, and 6
+   of the 20 exceed their own chance 95th percentile. 20.2 lies inside that range. That spread was
+   measured on the restricted model; the full-feature model was not run through the learning curve, so this
+   is the closest available evidence, not an exact match.
+
+It is reported as the closest the audit comes to a gap, not as one. Medium is the worst group in both
+models (Section 3.2).
 
 | Axis (subjects per group) | Max-min macro F1 gap [95% CI] | Chance mean | p | SD of group F1 | Equalized-odds gap (chance mean) | Before correction: gap [95% CI], chance, p |
 |---|---|---|---|---|---|---|
@@ -563,7 +596,8 @@ every subject kept in its official fold.
 ![Figure 10](figures/fig10_learning_curve.png)
 
 *Figure 10. (a) Three-class video accuracy and macro F1 against the number of subjects. (b) Measured
-max-min subgroup gap per axis against its shuffled-label 95th percentile.*
+max-min subgroup gap per axis against its shuffled-label 95th percentile. Restricted detector. Source:
+`phase1_baseline/results/learning_curve.csv`, batch `20261207T083204Z-12db18`.*
 
 **The N = 60 column says the most.** There every draw uses the same 60 subjects, so the 20 draws differ
 only in the model's random seed. Seed alone moves:
@@ -572,7 +606,8 @@ only in the model's random seed. Seed alone moves:
 - the skin-tone gap, from 12.6 to 23.9 points;
 - whether the gap clears its own chance 95th percentile: it does in 6 of the 20 seeds (30%).
 
-The full-feature control's p 0.047 in Section 3.1 is one draw from that distribution. A subgroup gap
+The full-feature control's 20.2 at p 0.047 (Section 3.1) falls inside that range. Strictly, the range
+is the restricted model's, since the full-feature model was not run through the learning curve. A subgroup gap
 measured on this dataset with one seed, or five, can look significant or not depending on the seed, which
 is the power argument seen directly.
 
@@ -660,7 +695,7 @@ a larger dataset, not findings about this detector.
 ### 3.6 Tracking fairness
 
 Face detection is at least 97.9% in every gap-eligible group, before and after the correction
-(`phase1_baseline/subgroup_audit.md`; `results/subgroup_audit.csv`, batch `20261206T213209Z-283fda`).
+(`phase1_baseline/subgroup_audit.md`; `results/subgroup_audit.csv`, batch `20261207T075834Z-c734e1`).
 
 **This metric has a demonstrated blind spot, so read the 97.9% narrowly.** CLAUDE.md makes
 face-detection rate a fairness metric on the reasoning that tracking failure must not hide inside an
@@ -686,7 +721,7 @@ Section 4.2, sitting beside it.
 *Pre-registered in `PROJECT_TRACKER.md` (`eb825f5`) before it ran. Source:
 `phase1_baseline/results/roc_operating_point.csv`, batch `20261207T081551Z-4a6546`; code `src/roc_far.py`.*
 
-The binary 85.9% of Section 2.4 is one point on a curve. Each video is scored by its windows' mean
+**This is the strongest result in the project.** The binary 85.9% of Section 2.4 is one point on a curve. Each video is scored by its windows' mean
 predicted probability of drowsy, averaged over the five seeds, and the scores are pooled over the five
 held-out folds.
 
@@ -702,7 +737,9 @@ held-out folds.
 ![Figure 8](figures/fig8_roc.png)
 
 *Figure 8. ROC and precision-recall curves for alert against drowsy, per video, with the training-fold
-operating point.*
+operating point (AUC 0.938, average precision 0.951; false-alarm rate 8.3% at 79.0% recall). Restricted
+HGB, seeds 0 to 4. Source: `phase1_baseline/results/roc_operating_point.csv`, batch
+`20261207T081551Z-4a6546`; drawn by `src/roc_far.py`.*
 
 **False alarms by subgroup: no difference exceeds chance.** The rule, fixed in advance, is the same as in
 Section 3.1. A difference counts only if the max-min false-alarm rate exceeds the 95th percentile of the
@@ -726,7 +763,8 @@ test it.
 ![Figure 9](figures/fig9_subgroup_far.png)
 
 *Figure 9. False-alarm rate on alert videos by subgroup at the training-fold operating point, with
-subject-bootstrap 95% CIs and the shuffled-label null.*
+subject-bootstrap 95% CIs and the shuffled-label null. Source: `phase1_baseline/results/roc_operating_point.csv`,
+batch `20261207T081551Z-4a6546`; drawn by `src/roc_far.py`.*
 
 ---
 
@@ -921,9 +959,16 @@ chosen on.
 *Pre-registered in `PROJECT_TRACKER.md` (`680a07c`) before it ran. Source:
 `phase1_baseline/results/cross_dataset.csv`, batch `20261207T081226Z-b2cef0`; code `src/cross_dataset.py`.*
 
-**Read this with Section 4.1 in hand.** UTA-RLDD drowsiness is unscripted and NTHU-DDD's is acted, NTHU is
-infrared at 15 frames per second, and its features use the old constant-frame-rate clock, never audited.
-This is therefore not a clean domain-shift test.
+**The finding: the ranking transfers, the threshold does not.** Both directions clear the
+pre-registered bar, and the AUCs show the features order videos by drowsiness on the other dataset. But
+the trained threshold lands in the wrong place: the UTA-trained model calls **82%** of NTHU videos drowsy,
+and the NTHU-trained model calls **21%** of UTA videos drowsy, where about half of each set is drowsy.
+
+**Read this with Section 4.1 in hand. Two caveats stand on every number here.** NTHU-DDD's drowsiness is
+**acted** where UTA-RLDD's is unscripted. And NTHU's features use the old **constant-frame-rate clock**
+(frame index / container rate), which was **never audited** for variable frame rate the way UTA-RLDD's was
+in Experiment 0. NTHU is also infrared; the day footage used here runs at 29.1 to 30.5 frames per second,
+close to UTA-RLDD's. This is therefore not a clean domain-shift test.
 
 **The design.**
 
@@ -946,12 +991,19 @@ This is therefore not a clean domain-shift test.
 per-video features, not the windowed detector, so it sits below the 85.9% of Section 2.4.*
 
 **Both directions pass the pre-registered criterion, by 6 to 7 points.** What transfers is the ranking,
-not the threshold. Trained on UTA-RLDD, the model calls 82% of NTHU videos drowsy: drowsy recall 0.98,
-alert recall 0.34. Trained on NTHU, it calls 79% of UTA videos alert: alert recall 0.97, drowsy recall
-0.39. These recall figures come from a descriptive re-computation of the same fits and are not in the
-logged file. The eye-level features order videos by drowsiness across datasets (AUC 0.73 to 0.91), but
-their absolute level shifts between datasets: NTHU's are higher, consistent with acted, exaggerated
-closures and an infrared sensor. A deployment would need the decision threshold recalibrated on the target
+not the threshold, and the drowsy-call rates are the evidence:
+
+- *UTA-RLDD to NTHU-DDD:* **82%** of NTHU videos called drowsy, against 50% actually drowsy. Drowsy
+  recall 0.98, alert recall 0.34.
+- *NTHU-DDD to UTA-RLDD:* **21%** of UTA videos called drowsy, against 51% actually drowsy. Alert recall
+  0.97, drowsy recall 0.39.
+
+The call rates and recalls come from a descriptive re-computation of the same fits and are not in the
+logged file. For context, the same seven features score 78.5% within UTA-RLDD and 83.1% within NTHU-DDD,
+so transfer costs 17 points into NTHU-DDD (66.1 against 83.1) and 11 into UTA-RLDD (67.2 against 78.5),
+each measured against the target dataset's own reference. The eye-level features
+order videos by drowsiness across datasets (AUC 0.73 to 0.91), but their absolute level shifts between
+datasets: NTHU's are higher, consistent with acted, exaggerated closures and an infrared sensor. A deployment would need the decision threshold recalibrated on the target
 population, which is the per-subject-baseline argument of Section 2.1 applied one level up.
 
 ---
@@ -1272,9 +1324,17 @@ written down as a deviation before the run it governed:
 | Frame-rate audit (Experiment 0) | `0fe045d` | criterion met on duration; within-video drift found |
 | Drift follow-up (Experiment 0b) | 2026-12-06 decision row | arm 2 fired; CFR-equivalence pre-check failed |
 | Full re-extraction and re-run (Experiment 0c) | `d5dc0a3`; amendment `8cff240`; deviation `37b70a1`, withdrawn in `a518e03`; final round `e48988f` | no result outside its old CI; ablation criterion 1 flips to FAIL |
+| OpenMP load test and pinned single-threaded re-run, twice-repeat rule | `80e4155` | OpenMP hypothesis REJECTED (Section 7.2); re-run reproduced, supersedes the 2026-12-06 batches |
+| Blink-limit robustness, 0.38 / 0.40 / 0.42 s | `80e4155` | no conclusion moved |
+| Experiment 1, cross-dataset transfer | `680a07c` | passed both directions, narrowly |
+| Experiment 2, ROC and subgroup false alarms | `eb825f5` | no subgroup difference exceeds its null |
+| Experiment 3, few-shot personalisation | `ef2bc27` | ineffective (0 of 40 at every k) |
+| Experiment 4, learning curve | `3470be5` | descriptive, no criterion |
+| Experiment 5, HMM smoothing (GRU not run) | `2683d99` | no improvement |
 
 **Three criteria were found defective during the generator work. They were handled differently, and the
-difference is the point.** (Three more, from the feature-extraction re-run, are in Section 7.2.)
+difference is the point.** (Four more, from the feature-extraction re-run and its reproducibility check,
+are in Section 7.2.)
 
 1. **The within-clip baseline: retired.** Gate 4's primary criterion scored synthetic PERCLOS against each
    clip's own percentiles. Control C showed it scores −0.24 against ground truth on *real* faces, so it
@@ -1427,15 +1487,15 @@ closure events (35 to 40) in windows that had none, which that comparison cannot
 
 **The re-run.** No headline moved outside its old CI (Sections 2.2, 2.4, 2.5, 3.1 and 6.1). The values
 reported are from a second, single-threaded run of every model fit with the environment's own packages,
-each reproduced twice before logging; the first corrected run did not reproduce (Section 8). The Section 2.5
+each reproduced twice before logging; the first corrected run did not reproduce (Section 7.2, item 4). The Section 2.5
 nullity passed its pre-registered survival test: all eight subjects still show no PERCLOS80 rise, and
 none of the four eye-level effect sizes reaches +0.25 in the cohort's direction. One criterion crossed
 its threshold: the velocity ablation's criterion 1 (Section 6.3).
 
-### 7.2 Three specification errors in Experiment 0 to 0c
+### 7.2 Four specification errors in Experiment 0 to 0c
 
 Each was logged as a deviation before the computation it governed (`PROJECT_TRACKER.md`, rows `d5dc0a3`,
-`37b70a1` and `a518e03`).
+`37b70a1`, `a518e03` and `80e4155`).
 
 1. **The constant-frame-rate equivalence claim, withdrawn.** It held that videos outside the 43 needed no
    re-extraction. 29_5, with 28 ms of drift, disproved it, because the landmarker's smoothing responds to
@@ -1449,11 +1509,44 @@ Each was logged as a deviation before the computation it governed (`PROJECT_TRAC
    false. The floor reverted to the pre-registered B. That raised the share of videos counted as changed
    (reopening speed from 3.4% to 27.0% on the table of the time), so the reversion made the analysis
    stricter, not more lenient.
+4. **The OpenMP explanation of the non-reproducing detector runs, rejected by its own test.** The first
+   corrected detector, ablation and gap runs (2026-12-06) did not reproduce on 2026-12-07. They had run
+   while the verification extraction was starting up, so the working hypothesis was that
+   HistGradientBoosting's parallel histogram reductions are order-dependent under OpenMP scheduling that
+   varies with machine load. The protocol was changed on that hypothesis (every fit at one thread), and a
+   load test was specified to confirm it by reproducing the failure on purpose. It did not: under heavy
+   artificial load (load average about 70, 1,890 of the 2,048 tasks allowed) at a fixed 8 threads, **7 of 7
+   completed runs gave predictions identical to the quiet reference**, as did every single-threaded control
+   (`results/repro_loadtest.csv`). **The real cause was the package set.** The runs had been launched from
+   tmux sessions whose environment lacked `PYTHONNOUSERSITE=1`, so Python loaded older copies of pandas
+   (2.3.2) and numpy (2.3.3) from the user's `~/.local` site directory, shadowing the pinned environment
+   (pandas 3.1.1, numpy 2.4.6). pandas 2.3.2's default CSV parser does not parse floats exactly: **20,112 of
+   the 52,425 cells in the model matrix differed, by at most 9.4e-13 relative**. HGB bins its inputs and
+   breaks ties between candidate splits, so those last-bit differences changed trees, and **a single seed's
+   3-class accuracy moved by up to 2.7 points** (seed 3: 64.8% against 62.1%). The diagnosis is exact: with
+   `~/.local` visible, all five seeds hash identically to the superseded batch, at 1 thread and at 8;
+   without it, they match the re-run. **The standing fix is `PYTHONNOUSERSITE=1` on every model fit**, with
+   fits launched directly and never from a tmux session. The experiment scripts refuse to run without it,
+   and the shadowing copies have since been removed from `~/.local`. The single-thread setting is kept but
+   is not the fix. The runs computed under the shadowed packages (batches `eb1e0c`, `a64b9e`, `aab28b` and
+   gaps `cddde8`) are superseded, not deleted. Every value in this report comes from the pinned re-run, with
+   each fit run twice and the predictions required to match before logging.
+
+   **This is the most consequential reproducibility finding in the project.** The other errors here
+   concern how criteria were written. This one silently changed published numbers. No step failed and no
+   warning appeared; the shadowed environment produced a plausible, internally consistent result that
+   happened not to be reproducible. It also measured something about the detector itself (Section 8): on
+   60 subjects, an input perturbation of 1e-13 moves seed-level accuracy by points and the full-feature
+   skin-tone gap by about 4. It was caught only because a later script (the calibrated label-consistency
+rates) was required to reproduce the logged values before writing anything; the twice-repeat rule now
+applies that check to every fit.
 
 **The common pattern: each criterion was written before the mechanism it was meant to capture was
 understood.** The equivalence claim assumed timing errors act through drift; they act through the
 landmarker. Arm 2 used set membership as a proxy for impact before impact could be measured. The
-operative floor modelled as noise what turned out to be a bug. In each case the record shows the error and
+operative floor modelled as noise what turned out to be a bug. The OpenMP hypothesis blamed thread
+scheduling for what was a package-set difference, and testing it rather than assuming it is what found the
+real cause. In each case the record shows the error and
 the correction separately, and none of the corrections was used to move a verdict.
 
 
@@ -1488,8 +1581,9 @@ thresholds. The eight subjects' drowsy videos get 1 of 40 votes right at 0.38 an
 **Sample size.**
 
 - Sixty subjects, 9 women and none of African descent (`phase0_scoping/dataset_decision.md`).
-- No subgroup gap exceeds its chance baseline, and power to detect a 10-point gap is 16% to 25%
-  (Section 3.3).
+- For the primary restricted detector, no subgroup gap exceeds its chance baseline. The full-feature
+  control's skin-tone gap reaches p 0.047 uncorrected, which fails multiplicity correction and lies within
+  seed-only variation (Section 3.1). Power to detect a 10-point gap is 16% to 25% (Section 3.3).
 - Every subgroup statement in this report is descriptive.
 
 **Skin tone is apparent tone.**
@@ -1522,13 +1616,9 @@ PERCLOS target, the 0.75 target.
 **The yawn cue is unvalidated.** Mouth motion in two-pass clips does not follow the driver (mar_p95
 Spearman −0.07). Mouth features were therefore dropped from the paired models.
 
-**The windowed detector's seed-level results are fragile to last-bit input changes.** The first
-corrected detector run did not reproduce. It had been launched from a terminal session that loaded older
-copies of pandas (2.3.2) and numpy (2.3.3) from the user's site directory instead of the environment's own
-(3.1.1, 2.4.6). That pandas parses the window table's numbers inexactly in the last bits: 20,112 of 52,425
-model inputs differ, by at most 9.4e-13 relative. A deliberate load test ruled out thread scheduling: under
-heavy load at a fixed thread count, the predictions did not change. With the older packages visible, all five
-logged seeds reproduce exactly. That perturbation moved single-seed 3-class accuracy by up to 2.7 points,
+**The windowed detector's seed-level results are fragile to last-bit input changes.** The cause and the
+fix are in Section 7.2, item 4: a shadowed pandas parsed 20,112 of 52,425 model inputs inexactly, by at
+most 9.4e-13 relative, and a load test ruled out thread scheduling. That perturbation moved single-seed 3-class accuracy by up to 2.7 points,
 the five-seed mean by 0.5, the full-feature skin-tone gap by about 4 and the label-consistency loss by
 3.6. Gradient-boosted trees bin their inputs and break ties between splits, so a last-bit change can change
 a tree. Every value in this report comes from runs pinned to the environment's packages, single-threaded,
@@ -1662,16 +1752,19 @@ Phase 4 paired design also needs its own power simulation.
 **The project built both components it set out to build.**
 
 - **A real-data baseline.** It is honest about leakage and matches the published figure within its CI
-  (61.2% [55.2, 67.3] against 65.2%; 62.1% before the timestamp correction). It
-  is carried by eye level, and it is blind to about one subject in seven whose eyes do not show their
-  drowsiness.
+  (61.2% [55.2, 67.3] against 65.2%; 62.1% before the timestamp correction). Its strongest result is
+  binary: AUC 0.938 [0.896, 0.972], average precision 0.951, and an 8.3% false-alarm rate at 79.0% recall
+  with the threshold chosen on training folds only. It is carried by eye level, and it is blind to about
+  one subject in seven whose eyes do not show their drowsiness; personalising it on their own alert
+  windows does not help.
 - **A reenactment generator.** It can close any identity's eyes on command and reproduce a driver's
   PERCLOS at rank correlation 1.000.
 
 **Neither achieved the project's aim.**
 
-- On 60 subjects, no demographic gap survives correction for multiple comparisons, and none could be
-  established at the available power.
+- On 60 subjects, no demographic gap exceeds its null for the primary restricted detector, and none could
+  be established at the available power. The full-feature control's skin-tone gap (20.2, p 0.047) does
+  not survive correction for multiple comparisons and is inside the range seed alone produces.
 - The synthetic clips lose 18.7 points of label agreement against their own drivers in the calibrated
   configurations on the corrected table (22.3 before the timestamp correction), and 22.4 over all clips
   against a 10-point limit, so they cannot be used as labelled training data.
@@ -1682,7 +1775,9 @@ label.
 
 **One thing did validate outside the data it was built on.** The eye-closure measurement transfers to an
 unseen dataset, an unseen sensor and an independent human annotator, agreeing in 18 of 18 NTHU-DDD
-subjects. So the generator's failure is not a failure of the measurement, and the detector's weakness on
+subjects. A video-level model on the same features also transfers its ranking between datasets in both
+directions, though not its threshold (82% against 21% drowsy calls). So the generator's failure is not a
+failure of the measurement, and the detector's weakness on
 glasses is a loss of signal amplitude rather than of tracking. Both of those are findings the project
 would not have had without running the external check, and both argue that the next attempt should spend
 its effort on label consistency rather than on cue fidelity.
@@ -1696,11 +1791,15 @@ its effort on label consistency rather than on cue fidelity.
 | Baseline accuracy, window sweep, ablation runs | `phase1_baseline/results/detector_runs.csv`, `detector_window_runs.csv` |
 | Subgroup audit, gap metrics, power | `phase1_baseline/results/subgroup_audit.csv`, `posthoc_gap_metrics.csv`, `posthoc_power.csv`, `phase1_baseline/subgroup_audit.md` |
 | Permutation importance | `phase1_baseline/results/posthoc_permutation_importance.csv` |
-| Eight non-responders (exploratory) | `phase1_baseline/results/exploratory_perclos_nonresponders.csv`, `exploratory_nonresponder_accuracy.csv` |
+| Eight non-responders (exploratory) | `phase1_baseline/results/exp0c_nonresponders_st1.csv`, `exp0c_nonresponder_accuracy_st1.csv`, `exp0c_section25_st1.json`; pre-correction `exploratory_perclos_nonresponders.csv`, `exploratory_nonresponder_accuracy.csv` |
+| ROC, operating point, subgroup false alarms (Experiment 2) | `phase1_baseline/results/roc_operating_point.csv`; figures `fig8_roc.png`, `fig9_subgroup_far.png` |
+| Cross-dataset transfer (Experiment 1) | `phase1_baseline/results/cross_dataset.csv` |
+| Few-shot personalisation, learning curve, HMM smoothing (Experiments 3 to 5) | `phase1_baseline/results/fewshot_personalisation.csv`, `learning_curve.csv`, `hmm_smoothing.csv` |
+| Reproducibility: load test, blink-limit robustness | `phase1_baseline/results/repro_loadtest.csv`, `blink_threshold_sensitivity.csv` |
 | Gate 4 to QC re-pilot | `phase2_generator/pilot_report.md`, `phase2_generator/pilot/results/*`, `pilot/calibration/transfer_curves.csv` |
 | Label consistency and velocity ablation | `phase2_generator/pilot/results/label_consistency_*`, `velocity_ablation_*` |
 | Failure modes and overshoot (exploratory) | `phase2_generator/pilot/results/exploratory_failure_modes.json`, `exploratory_feature_shift.csv`, `exploratory_overshoot_clips.csv` |
 | NTHU-DDD external validation, glasses effect, IR tracking | `phase1_baseline/results/nthu_video_features.csv`, `nthu_unit_summary.csv`, `nthu_glasses_paired.csv`, `nthu_perclos_validation.csv`, `nthu_exploratory_tracking.csv`, `nthu_analysis_{scenario,person}.json` |
 | Decisions, pre-registrations, deviations, privacy incident | `PROJECT_TRACKER.md` decision log, `docs/history_rewrite_2026-11-28.md` |
-| Experiment 0 to 0c: frame-rate audit, corrected table, corruption screen, verification | `phase1_baseline/results/framerate_audit.csv`, `exp0c_headline.csv`, `exp0c_section25.json`, `exp0c_old_vs_new_summary_final.csv`, `exp0c_attribution_03_final.csv`, `corruption_screen_*.csv`, `exp0c_verify.csv`, `velocity_dose_independence_final.csv`; `phase2_generator/pilot/results/velocity_ablation_*_0c.*` |
+| Experiment 0 to 0c: frame-rate audit, corrected table, corruption screen, verification | `phase1_baseline/results/framerate_audit.csv`, `exp0c_headline_st1.csv`, `exp0c_section25_st1.json`, `exp0c_old_vs_new_summary_final.csv`, `exp0c_attribution_03_final.csv`, `corruption_screen_*.csv`, `exp0c_verify.csv`, `velocity_dose_independence_final.csv`; `phase2_generator/pilot/results/velocity_ablation_*_0c_st1.*`, `label_consistency_calibrated_rates.csv`. Superseded, not cited: `exp0c_headline.csv`, `exp0c_section25.json`, `velocity_ablation_*_0c.*` (2026-12-06, non-reproducible) |
 | Literature comparison | `phase7_writeup/sota_comparison.md` |

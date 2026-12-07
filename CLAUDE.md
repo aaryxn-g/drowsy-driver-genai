@@ -220,6 +220,8 @@ tmux session** (the tmux server's environment lacks `PYTHONNOUSERSITE`, so Pytho
 numpy 2.3.3 from `~/.local`; that pandas parses CSV floats inexactly and HGB results then differ by up to
 ~3 points per seed). The experiment scripts refuse to run otherwise. Fits are run twice and must give
 identical prediction fingerprints before anything is logged (`src/repro.py`). Tracker 2026-12-07.
+The shadowing numpy 2.3.3 / pandas 2.3.2 were removed from `~/.local` on 2026-12-07; the pin stays,
+because other `~/.local` packages (matplotlib 3.10.6 and others) still shadow the env without it.
 
 Python 3.11, not 3.13 (missing wheels). Install from `phase1_baseline/requirements.txt`.
 MediaPipe 1.2 needs `libEGL.so.1` and `libGLESv2.so.2`, which the tests do not catch because
