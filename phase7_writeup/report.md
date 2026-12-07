@@ -559,19 +559,21 @@ made.
 
 The equalized-odds analysis breaks each axis into class-level components. Two components on the
 restricted detector are safety-relevant (`phase1_baseline/subgroup_audit.md`;
-`results/posthoc_gap_metrics.csv`):
+`results/posthoc_gap_metrics.csv`, batch `20261207T075838Z-eab208`):
 
-- **Alert videos from women are recognised as alert far less often than men's**: a 29.3-point gap in
-  alert recall (permutation p 0.008) on the corrected table, against 30.1 points (64% against 95%, p 0.009)
+- **Alert videos from women are recognised as alert far less often than men's**: a 28.2-point gap in
+  alert recall (permutation p 0.021) on the corrected table, against 30.1 points (64% against 95%, p 0.009)
   before the correction. Alert women draw false fatigue alarms. **About 60 class-level comparisons were
-  made, so Bonferroni would require p below about 0.0008; 3 of the 60 fell below 0.05 both before and after
-  the correction, exactly the number chance predicts; and this signal rests on 9 subjects.**
-- **Non-alert videos from glasses wearers are called alert more often than others'**: a 28.5-point gap
-  (p 0.014), against 27.3 points (44% against 17%, p 0.024) before the correction. That means missed
+  made, so Bonferroni would require p below about 0.0008; 3 of the 60 fell below 0.05 before the
+  correction and 4 after, against the 3 chance predicts; and this signal rests on 9 subjects.**
+- **Non-alert videos from glasses wearers are called alert more often than others'**: a 27.2-point gap
+  (p 0.018), against 27.3 points (44% against 17%, p 0.024) before the correction. That means missed
   fatigue. The same multiplicity applies, and it also rests on 9 subjects. The group-level rates were not
   logged for the corrected run, only the gaps.
 
-Neither appears at p < 0.05 under the full feature set. They are hypotheses for a false-alarm analysis on
+On the corrected table the first signal also appears under the full feature set (22.4 points, p 0.019);
+the second does not (19.7, p 0.10). Section 3.7 measures false alarms directly at a fixed operating point:
+2 of 9 women's alert videos against 3 of 51 men's, a gap that does not exceed chance. They are hypotheses for a false-alarm analysis on
 a larger dataset, not findings about this detector.
 
 ### 3.6 Tracking fairness
@@ -637,7 +639,8 @@ not a finding. With 5 false alarms among 60 alert videos, each group's rate move
 and one more or one fewer false alarm among the nine women would move the gap by 11 points. The power
 behind this table is lower still than Section 3.3's 17% for a 10-point F1 gap at 9 against 51, because a
 false-alarm rate rests on a single alert video per subject. It is reported as a null that cannot exclude a
-real difference. It is consistent with the screening hypothesis in Section 3.5, but it does not test it.
+real difference. It points the same way as the first screening hypothesis in Section 3.5, but it does not
+test it.
 
 ![Figure 9](figures/fig9_subgroup_far.png)
 
