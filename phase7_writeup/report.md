@@ -812,7 +812,7 @@ context only and why the primary statistic is computed *within* a recording unit
 cross-dataset generalisation test cannot be read as a pure domain-shift result**, because the label
 generating processes differ: a detector trained on unscripted fatigue and tested on acted fatigue is
 being asked a different question, not merely the same question on a new sensor. The cross-dataset
-test listed in Phase 5 was not run, and this is the first thing its design would have to handle.
+test listed in Phase 5 was run afterwards (Section 4.4), and its reading carries this caveat.
 
 ### 4.2 Analysis 1: the glasses effect, paired within subject
 
@@ -1603,8 +1603,9 @@ rates were not audited.
   scripted into them, and pose correction does not undo pitch.
 - *The glasses comparison has 18 pairs and ran six uncorrected tests.* Two results survive a
   Bonferroni threshold; the PERCLOS contrast result (p = 0.048) does not.
-- *Still forgone:* YawDD was not downloaded, and no cross-dataset detector training was run. NTHU was
-  used to validate features, not to retrain or re-audit the detector.
+- *Still forgone:* YawDD was not downloaded. NTHU was used to validate features and, at the video level
+  on seven eye-level features, for cross-dataset training in both directions (Section 4.4), but the
+  windowed detector was not retrained or re-audited on it.
 
 **Repository privacy incident.**
 
