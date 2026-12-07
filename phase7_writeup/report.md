@@ -1286,6 +1286,31 @@ landmarker. Arm 2 used set membership as a proxy for impact before impact could 
 operative floor modelled as noise what turned out to be a bug. In each case the record shows the error and
 the correction separately, and none of the corrections was used to move a verdict.
 
+
+### 7.3 The blink limit sits on the frame lattice: a robustness check
+
+*Pre-registered in `PROJECT_TRACKER.md` (`80e4155`) before it ran. Source:
+`phase1_baseline/results/blink_threshold_sensitivity.csv`.*
+
+The 53_10 tie (Section 7.1) is not an isolated case. 148 of the 299 events that changed class under the
+timestamp correction are 12-frame closures, because 12 frames at 33.333 ms is exactly 0.400 s and the blink
+limit is 0.40 s. So the conclusions were recomputed with the limit at 0.38, 0.40 and 0.42 s, nothing else
+changed. A conclusion counts as moved if a headline value at 0.38 or 0.42 falls outside its 95% CI at 0.40,
+or if the Gate 3 ordering or the Section 2.5 survival test changes. The 0.40 rebuild reproduced the final
+table exactly.
+
+| Result | 0.38 s | 0.40 s [95% CI] | 0.42 s |
+|---|---|---|---|
+| Restricted 3-class video accuracy | 62.2% | 61.2% [55.2, 67.3] | 61.0% |
+| Macro F1 | 61.1 | 59.8 [53.2, 66.3] | 59.8 |
+| Binary accuracy | 86.4% | 85.9% [79.3, 91.1] | 85.1% |
+| Gate 3, alert / low vigilant / drowsy PERCLOS80 | 0.040 / 0.126 / 0.266 | same | same |
+| Section 2.5, the eight / the other 52 | 42.5% / 65.2% | 40.0% / 64.4% | 40.8% / 64.1% |
+
+**No conclusion moved.** Every value stays inside its CI at 0.40, Gate 3 is identical (no PERCLOS or
+openness feature uses the blink limit, as stated in advance), and the Section 2.5 nullity survives at both
+thresholds. The eight subjects' drowsy videos get 1 of 40 votes right at 0.38 and 0 of 40 at 0.40 and 0.42.
+
 ---
 
 ## 8. Limitations
