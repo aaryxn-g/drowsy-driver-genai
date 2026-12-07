@@ -597,6 +597,53 @@ Section 4.2, sitting beside it.
   exactly where tracking is weakest, and this audit cannot rule out that tracking failure depends on skin
   tone.
 
+
+### 3.7 The ROC behind the binary figure, and false alarms by subgroup
+
+*Pre-registered in `PROJECT_TRACKER.md` (`eb825f5`) before it ran. Source:
+`phase1_baseline/results/roc_operating_point.csv`, batch `20261207T081551Z-4a6546`; code `src/roc_far.py`.*
+
+The binary 85.9% of Section 2.4 is one point on a curve. Each video is scored by its windows' mean
+predicted probability of drowsy, averaged over the five seeds, and the scores are pooled over the five
+held-out folds.
+
+- **AUC 0.938** [0.896, 0.972] and **average precision 0.951** [0.917, 0.978], with subject-level
+  bootstrap CIs.
+- **The operating point was chosen without the test fold.** For each held-out fold, an inner
+  leave-one-fold-out over its four training folds gave scores for the training videos, and the threshold
+  maximising Youden's J on those was applied unchanged. The thresholds range from 0.41 to 0.53 across the
+  folds.
+- At those thresholds: **false-alarm rate 8.3%** (5 of 60 alert videos), drowsy recall 79.0%, accuracy
+  85.2%.
+
+![Figure 8](figures/fig8_roc.png)
+
+*Figure 8. ROC and precision-recall curves for alert against drowsy, per video, with the training-fold
+operating point.*
+
+**False alarms by subgroup: no difference exceeds chance.** The rule, fixed in advance, is the same as in
+Section 3.1. A difference counts only if the max-min false-alarm rate exceeds the 95th percentile of the
+gap produced by shuffling group labels.
+
+| Axis | False-alarm rate by group | Max-min gap | Null 95th percentile | p |
+|---|---|---|---|---|
+| Skin tone | Dark 7.7%, Light 13.3%, Medium 5.9% | 7.5 | 20.0 | 0.71 |
+| Age | 18-25 6.7%, 26+ 9.3% | 2.6 | 15.3 | 1.00 |
+| Gender presentation | female 22.2% (2 of 9), male 5.9% (3 of 51) | 16.3 | 16.3 | 0.16 |
+| Glasses (supplementary) | glasses 0.0%, none 8.3% | 8.3 | 18.1 | 0.60 |
+
+The gender-presentation gap equals the null's 95th percentile but does not exceed it, so by the rule it is
+not a finding. With 5 false alarms among 60 alert videos, each group's rate moves in steps of one video,
+and one more or one fewer false alarm among the nine women would move the gap by 11 points. The power
+behind this table is lower still than Section 3.3's 17% for a 10-point F1 gap at 9 against 51, because a
+false-alarm rate rests on a single alert video per subject. It is reported as a null that cannot exclude a
+real difference. It is consistent with the screening hypothesis in Section 3.5, but it does not test it.
+
+![Figure 9](figures/fig9_subgroup_far.png)
+
+*Figure 9. False-alarm rate on alert videos by subgroup at the training-fold operating point, with
+subject-bootstrap 95% CIs and the shuffled-label null.*
+
 ---
 
 ## 4. External validation on NTHU-DDD

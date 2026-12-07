@@ -173,11 +173,14 @@ def figures(vid, gaps_tbl, far_tbl, auc, auc_ci, ap, ap_ci):
         ax.bar(x, t.far, color=mf.BLUE, width=0.6)
         ax.errorbar(x, t.far, yerr=[t.far - t.far_ci_lo, t.far_ci_hi - t.far], fmt="none",
                     ecolor=mf.INK, lw=1, capsize=3)
-        ax.set_xticks(x, [f"{g}\n(n={n})" for g, n in zip(t.group, t.n_subjects)], fontsize=8.5)
+        ax.set_xticks(x, [f"{g.replace('_presenting', '')}\n(n={n})" for g, n in zip(t.group, t.n_subjects)],
+                      fontsize=8.5)
+        ax.set_ylim(0, 0.85)
         g = gaps_tbl[gaps_tbl.axis == axis].iloc[0]
         ax.set_title(axis.replace("_", " ").replace("presentation", "pres."), fontsize=10)
-        ax.text(0.02, 0.97, f"gap {100 * g.far_gap:.1f}\nnull p95 {100 * g.null_p95:.1f}\n"
-                f"p {g.null_p:.2f}", transform=ax.transAxes, va="top", fontsize=8.5, color=mf.INK2)
+        ax.text(0.98, 0.98, f"gap {100 * g.far_gap:.1f} points\nnull p95 {100 * g.null_p95:.1f}\n"
+                f"p {g.null_p:.2f}", transform=ax.transAxes, va="top", ha="right", fontsize=8.5,
+                color=mf.INK2, bbox=dict(facecolor="white", edgecolor="none", pad=1.5))
     np.atleast_1d(axs)[0].set_ylabel("False-alarm rate, alert videos")
     fig.suptitle("False alarms by subgroup at the training-fold operating point", x=0.0, ha="left",
                  fontweight="bold", fontsize=11)
@@ -190,6 +193,7 @@ def main(argv=None) -> int:
     ap_ = argparse.ArgumentParser()
     ap_.add_argument("--no-log", action="store_true")
     ap_.add_argument("--fp", required=True)
+    ap_.add_argument("--figures", action="store_true", help="with --no-log: render the figures only")
     a = ap_.parse_args(argv)
     if os.environ.get("OMP_NUM_THREADS") != "1" or os.environ.get("PYTHONNOUSERSITE") != "1":
         raise SystemExit("OMP_NUM_THREADS=1 and PYTHONNOUSERSITE=1 are required")
@@ -213,6 +217,8 @@ def main(argv=None) -> int:
     with open(Path_fp, "w") as fh:
         json.dump(fp, fh, sort_keys=True)
     if a.no_log:
+        if a.figures:
+            figures(vid, gaps_tbl, far_tbl, auc, auc_ci, ap, ap_ci)
         return 0
     batch = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
     head = {"batch_id": batch, "git_commit": det._git_commit(), "table": WIN.name,
