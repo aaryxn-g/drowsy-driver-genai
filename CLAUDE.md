@@ -3,7 +3,7 @@
 Read automatically at the start of a session in this repo. Keep it current: it is how a
 fresh session picks up context instantly.
 
-Last updated 2026-12-05.
+Last updated 2026-12-07.
 
 ## What this project is
 
@@ -202,7 +202,24 @@ See `phase2_generator/pilot_report.md`.
 If data is not present under the configured dataset root, say so and stop rather than
 producing placeholder numbers.
 
+**2026-12-07 (tracker rows of that date): Experiment 0c's 2026-12-06 HGB results did not reproduce
+(cause above) and are superseded by a pinned, twice-verified re-run: restricted 61.2% [55.2, 67.3] 3-class,
+85.9% binary; full 61.6%; skin-tone gap 18.5 (p 0.089, restricted), full-feature control 20.2 (p 0.047,
+not significant after multiplicity; at N = 60 seed alone moves that gap 12.6-23.9). Label-consistency loss
+22.4 pooled, 18.7 calibrated. Blink-threshold check (0.38/0.40/0.42 s): no conclusion moved.
+Experiments 1-5 of `docs/next_experiments.md` DONE: cross-dataset transfer passes both directions narrowly
+(ranking transfers, threshold does not); AUC 0.938, no subgroup false-alarm gap above chance; few-shot
+personalisation ineffective for the eight (0/40 at every k); learning curve (fig10); HMM smoothing +0.8
+[-1.6, 3.0], no improvement, GRU not run. `phase1_baseline/subgroup_audit.md` is still the pre-correction
+writeup; `phase7_writeup/report.md` carries the current numbers.**
+
 ## Environment
+
+**Every model fit runs with `PYTHONNOUSERSITE=1` and `OMP_NUM_THREADS=1`, launched directly, never from a
+tmux session** (the tmux server's environment lacks `PYTHONNOUSERSITE`, so Python loads pandas 2.3.2 /
+numpy 2.3.3 from `~/.local`; that pandas parses CSV floats inexactly and HGB results then differ by up to
+~3 points per seed). The experiment scripts refuse to run otherwise. Fits are run twice and must give
+identical prediction fingerprints before anything is logged (`src/repro.py`). Tracker 2026-12-07.
 
 Python 3.11, not 3.13 (missing wheels). Install from `phase1_baseline/requirements.txt`.
 MediaPipe 1.2 needs `libEGL.so.1` and `libGLESv2.so.2`, which the tests do not catch because
