@@ -154,7 +154,9 @@ def main(argv=None) -> int:
     for a in ("--new-full", "--new-nm", "--new-video", "--new-gaps"):
         ap.add_argument(a, required=True)
     ap.add_argument("--new-video-features", type=Path, default=HERE / "data" / "video_features_pts.csv")
+    ap.add_argument("--tag", default="", help="output suffix; the untagged files are never overwritten by a tagged run")
     a = ap.parse_args(argv)
+    suffix = f"_{a.tag}" if a.tag else ""
     vp = RES / "detector_window_votes.csv"
     rows = []
     for name, ob, nb in (("60 s windows, no_mouth (PRIMARY)", OLD_NM, a.new_nm),
@@ -174,8 +176,8 @@ def main(argv=None) -> int:
     rows += r25
     rows += gaps(a.new_gaps)
     T = pd.DataFrame(rows)
-    T.to_csv(RES / "exp0c_headline.csv", index=False)
-    (RES / "exp0c_section25.json").write_text(json.dumps(verdict, indent=2, default=float))
+    T.to_csv(RES / f"exp0c_headline{suffix}.csv", index=False)
+    (RES / f"exp0c_section25{suffix}.json").write_text(json.dumps(verdict, indent=2, default=float))
     pd.set_option("display.width", 250)
     pd.set_option("display.max_colwidth", 70)
     print(T.round(4).to_string(index=False))

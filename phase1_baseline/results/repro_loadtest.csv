@@ -1,0 +1,23 @@
+n_burn_procs,n_idle_threads,condition,omp,hash,loadavg_1m,pids_current,stderr
+64,1500,quiet,8,8084dbfa7bb42a82,1.3388671875,334,
+64,1500,quiet,8,8084dbfa7bb42a82,1.87255859375,326,
+64,1500,quiet,8,8084dbfa7bb42a82,2.298828125,327,
+64,1500,load,8,8084dbfa7bb42a82,45.8818359375,1892,
+64,1500,load,8,8084dbfa7bb42a82,60.6259765625,1893,
+64,1500,load,8,8084dbfa7bb42a82,66.5830078125,1891,
+64,1500,load,8,ERROR,,,"/pool.py"", line 930, in __init__
+    Pool.__init__(self, processes, initializer, initargs)
+  File ""/home/Shivang/miniconda3/envs/drowsy/lib/python3.11/multiprocessing/pool.py"", line 219, in __init__
+    p.terminate()
+    ^^^^^^^^^^^
+AttributeError: 'DummyProcess' object has no attribute 'terminate'
+"
+64,1500,load,8,8084dbfa7bb42a82,70.21923828125,1898,
+64,1500,load,8,8084dbfa7bb42a82,70.859375,1891,
+64,1500,load,8,8084dbfa7bb42a82,71.12841796875,1890,
+64,1500,load,8,8084dbfa7bb42a82,71.3349609375,1884,
+64,1500,load,1,8084dbfa7bb42a82,70.06689453125,1899,
+64,1500,load,1,8084dbfa7bb42a82,68.94384765625,1884,
+64,1500,load,1,8084dbfa7bb42a82,68.49755859375,1890,
+64,1500,quiet_after,8,8084dbfa7bb42a82,58.92041015625,390,
+64,1500,quiet_after,8,8084dbfa7bb42a82,50.25537109375,384,
