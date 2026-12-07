@@ -522,6 +522,37 @@ two-sample case, but this simulation does not cover it, and no power estimate fo
 *Figure 4. Simulated power. The shaded band marks the audit's group sizes. Source:
 `phase1_baseline/results/posthoc_power.csv`.*
 
+
+**The same argument as a learning curve.** *Pre-registered in `PROJECT_TRACKER.md` (`3470be5`), descriptive,
+no trend fitted. Source: `phase1_baseline/results/learning_curve.csv`, batch `20261207T083204Z-12db18`;
+code `src/learning_curve.py`.*
+
+The restricted detector was retrained on random subsets of N subjects, N = 10 to 60, 20 draws each, with
+every subject kept in its official fold.
+
+- **Accuracy:** the median rises from 56.7% at N = 10 to 61.0% at N = 60. The 10th-to-90th percentile band
+  narrows from 45 to 67% down to 58 to 62%.
+- **Chance envelope:** the 95th percentile of the shuffled-label skin-tone gap falls from 39 points at
+  N = 10 to 21 at N = 60.
+- **Measured gaps:** the median measured skin-tone gap sits below that envelope at every N (17.8 against
+  20.7 at N = 60). Age and gender presentation sit well below theirs throughout.
+
+![Figure 10](figures/fig10_learning_curve.png)
+
+*Figure 10. (a) Three-class video accuracy and macro F1 against the number of subjects. (b) Measured
+max-min subgroup gap per axis against its shuffled-label 95th percentile.*
+
+**The N = 60 column says the most.** There every draw uses the same 60 subjects, so the 20 draws differ
+only in the model's random seed. Seed alone moves:
+
+- accuracy, from 57.7% to 62.6%;
+- the skin-tone gap, from 12.6 to 23.9 points;
+- whether the gap clears its own chance 95th percentile: it does in 6 of the 20 seeds (30%).
+
+The full-feature control's p 0.047 in Section 3.1 is one draw from that distribution. A subgroup gap
+measured on this dataset with one seed, or five, can look significant or not depending on the seed, which
+is the power argument seen directly.
+
 ### 3.4 The glasses null is a demonstrated power failure, not evidence of no effect
 
 This subsection sits next to the power simulation because the two belong together. Section 4.2
