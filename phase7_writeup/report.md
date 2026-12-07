@@ -784,6 +784,45 @@ One incidental confirmation. PERCLOS80 rises from 0.117 on NTHU's non-drowsy vid
 drowsy ones, reproducing the direction of Gate 3 (Section 2.2) on data the thresholds were not
 chosen on.
 
+
+### 4.4 Cross-dataset transfer: the ranking transfers, the operating point does not
+
+*Pre-registered in `PROJECT_TRACKER.md` (`680a07c`) before it ran. Source:
+`phase1_baseline/results/cross_dataset.csv`, batch `20261207T081226Z-b2cef0`; code `src/cross_dataset.py`.*
+
+**Read this with Section 4.1 in hand.** UTA-RLDD drowsiness is unscripted and NTHU-DDD's is acted, NTHU is
+infrared at 15 frames per second, and its features use the old constant-frame-rate clock, never audited.
+This is therefore not a clean domain-shift test.
+
+**The design.**
+
+- Binary, alert against drowsy, one prediction per video, because only per-video aggregates of NTHU are
+  on the server.
+- Seven features defined the same way under both datasets' own-reference baselines: PERCLOS80 mean and
+  maximum, PERCLOS70, mean openness, blink rate, and long closures and microsleeps per minute.
+- **Head pose is excluded entirely**, because NTHU scripts looking aside and nodding into one condition, so
+  pose would be a label proxy there. Mouth features are excluded too.
+- The rule: transfer succeeds only if accuracy clears the target set's majority rate by 10 points.
+
+| Direction | HGB accuracy | Macro F1 | AUC | Bar (majority + 10) | Logistic regression accuracy / AUC |
+|---|---|---|---|---|---|
+| A: train UTA-RLDD (60), test NTHU-DDD (18) | **66.1%** | 62.3 | 0.883 | 60.0% | 70.8% / 0.907 |
+| B: train NTHU-DDD, test UTA-RLDD | **67.2%** | 64.5 | 0.733 | 60.8% | 68.0% / 0.835 |
+| Reference: within UTA-RLDD, official folds | 78.5% | 78.5 | 0.850 | | 79.5% / 0.845 |
+| Reference: within NTHU-DDD, leave one person out | 83.1% | 83.0 | 0.903 | | 79.2% / 0.907 |
+
+*HGB and logistic regression, means over seeds 0 to 4. The within-UTA reference uses these seven
+per-video features, not the windowed detector, so it sits below the 85.9% of Section 2.4.*
+
+**Both directions pass the pre-registered criterion, by 6 to 7 points.** What transfers is the ranking,
+not the threshold. Trained on UTA-RLDD, the model calls 82% of NTHU videos drowsy: drowsy recall 0.98,
+alert recall 0.34. Trained on NTHU, it calls 79% of UTA videos alert: alert recall 0.97, drowsy recall
+0.39. These recall figures come from a descriptive re-computation of the same fits and are not in the
+logged file. The eye-level features order videos by drowsiness across datasets (AUC 0.73 to 0.91), but
+their absolute level shifts between datasets: NTHU's are higher, consistent with acted, exaggerated
+closures and an infrared sensor. A deployment would need the decision threshold recalibrated on the target
+population, which is the per-subject-baseline argument of Section 2.1 applied one level up.
+
 ---
 
 ## 5. Synthesis: the generator, as it happened
