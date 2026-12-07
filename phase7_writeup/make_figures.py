@@ -93,7 +93,8 @@ def fig_window_sweep():
 
 def fig_gaps():
     t = pd.read_csv(P1 / "results" / "posthoc_gap_metrics.csv")
-    t = t[t.batch_id.eq(t.batch_id.iloc[-1]) & t.statistic.eq("maxmin_f1")]
+    # Experiment 0c corrected table (gaps batch); pre-correction was 20261203T171830Z-3f2f9d
+    t = t[t.batch_id.eq("20261206T213223Z-cddde8") & t.statistic.eq("maxmin_f1")]
     order = [("skin_tone", "Skin tone"), ("skin_tone_ita_reliable", "Skin tone,\nITA-reliable"),
              ("age", "Age"), ("gender_presentation", "Gender\npresentation"), ("glasses", "Glasses")]
     fig, ax = plt.subplots(figsize=(8.4, 3.8))

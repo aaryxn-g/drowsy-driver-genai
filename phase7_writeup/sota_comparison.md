@@ -1,6 +1,14 @@
 # SOTA comparison: evidence pack
 
-Status: research notes, not report prose. Compiled 2026-12-06.
+Status: research notes, not report prose. Compiled 2026-12-06. Used for report Section 2.7 on 2026-12-07.
+
+**Resolutions, 2026-12-07.** (1) rs-11352853 full text read (Research Square PDF): the task is BINARY,
+y in {Alert, Drowsy}; the unit is a 720-frame sequence at 15 fps (48 s); five subject-grouped folds of the
+authors' own; subject 42 (alert recordings only) excluded from evaluation, not Participant 23 as guessed in
+2.1 below. 90.93% is read against our 85.9% binary, not our 3-class figure. The text does not say how
+low-vigilant recordings were used, nor whether calibration data are held out of evaluation. (2) The two
+[secondhand] rows (MobileNetV2 94.03%, SVM + LBP-TOP 82%) are DROPPED from the report: the citing page
+(PMC13667639) returned a bot check, so the primary sources could not be identified or read.
 Purpose: supply Section 2.4 and a new SOTA subsection with a defensible comparison, and
 correct the current single-row table (Ghoddoosian 2019 only).
 
