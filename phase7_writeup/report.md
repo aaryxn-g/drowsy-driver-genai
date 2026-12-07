@@ -30,16 +30,17 @@ detector trained on small, imbalanced real data. It produced two results, plus o
 anything, which an external measurement then demonstrated rather than merely suspected.**
 
 - The baseline is a leave-one-fold-out detector on UTA-RLDD with subject-level folds enforced in code. It
-  reaches 60.7% 3-class video accuracy [95% CI 54.9, 66.4] on the feature set used for the paired
+  reaches 61.2% 3-class video accuracy [95% CI 55.2, 67.3] on the feature set used for the paired
   comparison (62.1% before the timestamp correction). That CI contains the published 65.2%.
-- No demographic axis shows a gap larger than shuffling group labels produces. The headline skin-tone gap
-  is 16.3 macro-F1 points against a chance mean of 10.0 (p 0.12; before the correction 14.3 against 10.7,
-  p 0.25).
+- For the detector used in the paired comparison, no demographic axis shows a gap larger than shuffling
+  group labels produces. The headline skin-tone gap is 18.5 macro-F1 points against a chance mean of 10.6
+  (p 0.089; before the correction 14.3 against 10.7, p 0.25). The full-feature control's skin-tone gap is
+  20.2 at p 0.047, which does not survive correction for the ten gaps tested (Section 3.1).
 - Detecting a 10-point gap at 80% power would need about 110 subjects per group. At this dataset's group
   sizes, power is 16% to 25%.
 - **That null is a power failure, not evidence of fairness, and for the glasses axis this is now shown.**
   A paired 18-subject measurement on NTHU-DDD finds a real glasses effect (p 0.0028) that the audit
-  scored at 6.3 points against a chance mean of 7.2 (3.3 against 7.7 before the correction). Both of the audit's instruments missed it: per-group
+  scored at 9.4 points against a chance mean of 7.5 (3.3 against 7.7 before the correction). Both of the audit's instruments missed it: per-group
   F1 had 17% power at that 9-against-48 group shape, and face-detection rate is structurally blind to a
   subgroup whose face tracks fine while the signal measured off it is flattened (Section 3.4).
 
@@ -48,7 +49,7 @@ anything, which an external measurement then demonstrated rather than merely sus
 - The final configuration reproduces each driver's eye-closure statistic almost exactly: PERCLOS rank
   correlation 1.000 against ground truth.
 - The baseline detector still classifies the synthetic clips far worse than the real clips that drove
-  them: 45.3% against 64.0% over all 144 clips, an 18.8-point loss, and 16.2 points on the calibrated
+  them: 42.6% against 65.0% over all 144 clips, a 22.4-point loss, and 18.7 points on the calibrated
   configurations (24.4 and 22.3 before the correction). The pre-registered rule allowed 10.
 - Three candidate mechanisms for that loss were tested and rejected. On the corrected table the velocity
   ablation's first criterion flips from pass to fail, which strengthens its rejection (Section 6.3):
@@ -161,16 +162,18 @@ pre-correction table and was not repeated; the choice it made was fixed before t
 | Configuration | 3-class video accuracy [95% CI] | Macro F1 [95% CI] | Binary alert vs drowsy [95% CI] | Before correction (3-class / F1 / binary) |
 |---|---|---|---|---|
 | Per-video features (no windows) | 56.5% [50.4, 62.9] | 55.9 [49.2, 62.2] | 80.5% [73.9, 86.6] | 53.5% [48.0, 59.0] / 53.2 / 81.1% |
-| 60 s windows, full feature set | 61.9% [56.3, 67.4] | 60.3 [53.9, 66.3] | 85.9% [80.0, 91.2] | 62.9% [57.0, 68.3] / 61.4 / 86.6% |
-| **60 s windows, restricted (no mouth), the Phase 4 baseline** | **60.7% [54.9, 66.4]** | **59.4 [53.1, 65.4]** | 85.9% [79.5, 91.0] | 62.1% [56.0, 68.3] / 60.8 [54.1, 67.6] / 85.9% [79.3, 91.2] |
+| 60 s windows, full feature set | 61.6% [55.8, 67.4] | 60.1 [53.5, 66.3] | 85.9% [80.0, 91.1] | 62.9% [57.0, 68.3] / 61.4 / 86.6% |
+| **60 s windows, restricted (no mouth), the Phase 4 baseline** | **61.2% [55.2, 67.3]** | **59.8 [53.2, 66.3]** | 85.9% [79.3, 91.1] | 62.1% [56.0, 68.3] / 60.8 [54.1, 67.6] / 85.9% [79.3, 91.2] |
 | Published baseline, HM-LSTM (Ghoddoosian et al., CVPRW 2019) | 65.2% | | | |
 | Human observers, same paper | 57.8% | | | |
 
-*Sources: corrected values from `phase1_baseline/results/exp0c_headline.csv` and `detector_window_runs.csv`
-/ `detector_runs.csv`, batches `20261206T212844Z-eb1e0c` (restricted), `20261206T212951Z-a64b9e` (full) and
+*Sources: corrected values from `phase1_baseline/results/exp0c_headline_st1.csv` and `detector_window_runs.csv`
+/ `detector_runs.csv`, batches `20261207T075403Z-5ced7b` (restricted), `20261207T075445Z-30f351` (full) and
 `20261206T213057Z-c8c4a6` (per video). Pre-correction values: batches `20261201T114015Z-6ea114`,
 `20261201T114013Z-c7cf5e` and `20261125T063830Z-0ebb2f`. CIs are subject-level bootstrap (2,000 resamples)
-of the pooled-seed predictions. Every corrected value lies inside its pre-correction CI.*
+of the pooled-seed predictions. Every corrected value lies inside its pre-correction CI. The windowed
+batches were run single-threaded with the environment's own packages and reproduced twice before logging;
+the first corrected batches of 2026-12-06 did not reproduce and are superseded (Section 8).*
 
 **What the comparison supports.**
 
@@ -220,9 +223,9 @@ row read −0.59, 75%, −0.37, 6; blink duration +0.34, 70%, +0.03, 6; blink ra
 - The recomputed set of subjects with no PERCLOS80 rise is the same eight on the corrected table.
 
 **What the detector does with them.** The restricted detector gets **0 of 40** drowsy-video votes right for
-these eight subjects (5 seeds × 8 videos). It calls 55% of those votes alert and the rest low vigilant
-(67.5% before the correction). Its overall accuracy on them is **40.0% [26.7, 53.3]**, against **63.8%
-[58.1, 69.7]** on the other 52 subjects (42.5% [30.0, 55.8] and 65.1% [59.1, 71.8] before the
+these eight subjects (5 seeds × 8 videos). It calls 57.5% of those votes alert and the rest low vigilant
+(67.5% before the correction). Its overall accuracy on them is **40.0% [25.0, 53.3]**, against **64.4%
+[58.5, 70.6]** on the other 52 subjects (42.5% [30.0, 55.8] and 65.1% [59.1, 71.8] before the
 correction).
 
 **Why this matters for the ceiling.** About one subject in seven becomes drowsy without the eyelids
@@ -261,7 +264,7 @@ shuffled within each held-out fold's windows, 10 repeats × 5 seeds.
 - Shuffling `total_closure_s_per_min` *improves* accuracy in 96% of repeats. It was deliberately left in
   the model: dropping it after seeing held-out-fold performance would be tuning on the test set.
 - Consistent with this, the six eye-level features alone score 63.8% on the corrected table, above the
-  full restricted set's 60.7% (batch `20261206T213422Z-a58154`; 63.4% [57.3, 69.3] before the correction,
+  full restricted set's 61.2% (batch `20261206T213422Z-a58154`; 63.4% [57.3, 69.3] before the correction,
   batch `20261203T171943Z-ef8eff`; both in `detector_window_runs.csv`).
 
 ### 2.7 Where this sits against published work
@@ -291,7 +294,7 @@ split (arXiv 2606.08123) tested the same models on their clean test set and zero
 | DeiT-Tiny | 98.8% | 94.6% |
 
 A 98% eye-state number can become a 22% number when the test set changes. Figures of that kind are not
-what this report's 60.7% should be read against.
+what this report's 61.2% should be read against.
 
 **On UTA-RLDD itself, only one published figure matches this report on all four axes.**
 
@@ -299,8 +302,8 @@ what this report's 60.7% should be read against.
 |---|---|---|---|---|
 | Ghoddoosian et al., CVPRW 2019, HM-LSTM | 3 | video | official 5 folds, 60 subjects | 65.2% |
 | Human observers, same paper | 3 | video | n/a | 57.8% |
-| **This report, restricted features** | 3 | video, by window vote | official 5 folds, 60 subjects | **60.7% [54.9, 66.4]** |
-| This report, restricted features, binary | 2 (alert, drowsy) | video, by window vote | official 5 folds, 60 subjects | 85.9% [79.5, 91.0] |
+| **This report, restricted features** | 3 | video, by window vote | official 5 folds, 60 subjects | **61.2% [55.2, 67.3]** |
+| This report, restricted features, binary | 2 (alert, drowsy) | video, by window vote | official 5 folds, 60 subjects | 85.9% [79.3, 91.1] |
 | Kowluri et al., Research Square rs-11352853 v1 (preprint) | 2 (alert, drowsy) | 720-frame sequence at 15 fps (48 s) | own 5 subject-grouped folds, 59 subjects | 90.93% (fold mean) |
 
 *Kowluri et al.: class set, sequence length, folds and the exclusion of subject 42 (alert recordings only)
@@ -310,7 +313,7 @@ recordings were used.*
 - The windowed detector's CI contains the published 65.2%, so the two cannot be told apart. This report
   does not claim to beat it.
 - The 90.93% is a binary figure. It should be read against this report's 85.9% binary accuracy, not its
-  60.7%. Even then the two differ in unit (per 48 s sequence against per video), in folds and in subject
+  61.2%. Even then the two differ in unit (per 48 s sequence against per video), in folds and in subject
   count, so the 5-point difference is not a like-for-like comparison.
 - Two further UTA-RLDD figures in circulation (MobileNetV2 at 94.03%; SVM with LBP-TOP at 82%) were found
   only quoted in another paper's related work. Its source page could not be retrieved, so the original
@@ -352,8 +355,8 @@ why the null is worth reporting: the alternative has not been established either
 *Collapse rules committed before the audit first ran (`PROJECT_TRACKER.md`, decision row 2026-11-28;
 `src/audit.py:COLLAPSE`). Gap metrics and power are post-hoc, with rules committed in `b495a48`. Writeup:
 `phase1_baseline/subgroup_audit.md`. The audit and gap metrics were re-run on the corrected table (audit
-batches `20261206T213209Z-283fda`, `20261206T213214Z-7a2e7a`, `20261206T213219Z-11de73`; gaps batch
-`20261206T213223Z-cddde8`); the power simulation was not.*
+batches `20261207T075834Z-c734e1`, `20261207T075835Z-585b5e`, `20261207T075837Z-1356a5`; gaps batch
+`20261207T075838Z-eab208`); the power simulation was not.*
 
 Labels come from one annotator (`phase1_baseline/data/subgroup_annotations_prefilled.csv`). Skin tone is
 binned from the individual typology angle (ITA) measured on reference frames:
@@ -366,40 +369,46 @@ Age is collapsed to 18-25 against 26+. Groups under 3 subjects, and `unknown` or
 kept out of every gap.
 
 **Read this section with Section 3.4 in hand.** Its headline is that no demographic axis shows a gap
-above chance. That is a statement about what this instrument could resolve on 60 subjects, not about
+above chance for the detector used in the paired comparison. That is a statement about what this instrument could resolve on 60 subjects, not about
 what is there, and for one axis the difference is no longer hypothetical: an external paired
 measurement (Section 4.2) finds a real glasses effect that both of this section's instruments missed.
 
-### 3.1 No axis's gap exceeds chance
+### 3.1 No axis's gap exceeds chance for the primary detector
 
 The audit adds a permutation null. Group labels are shuffled across subjects 2000 times, the gap is
 recomputed each time, and the result shows how large a gap these group sizes produce with no real group
-difference at all. **No axis, under either feature set, has a macro-F1 gap above that chance level.**
+difference at all. **For the restricted detector, the one Phase 4 pairs against, no axis has a macro-F1
+gap above that chance level.** One gap in the audit crosses p 0.05: the full-feature control's skin-tone
+gap, **20.2** [6.4, 38.9] against a chance mean of 10.4, **p 0.047** (11.1, p 0.40 before the
+correction). Five axes were tested on two feature sets, so ten max-min gaps; at a Bonferroni threshold of
+0.005 it is not significant, and the restricted detector's skin-tone gap sits at p 0.089. It is reported as the closest the audit comes to a gap, not as one. Medium is the worst group
+in both (Section 3.2).
 
 | Axis (subjects per group) | Max-min macro F1 gap [95% CI] | Chance mean | p | SD of group F1 | Equalized-odds gap (chance mean) | Before correction: gap [95% CI], chance, p |
 |---|---|---|---|---|---|---|
-| Skin tone (Dark 26, Light 15, Medium 17) | **16.3** [4.9, 34.1] | **10.0** | **0.12** | 7.1 | 24.8 (25.4) | 14.3 [4.3, 32.6], 10.7, 0.25 |
-| Skin tone, ITA-reliable only (15, 7, 10) | 13.0 [4.5, 37.5] | 13.3 | 0.48 | 5.3 | 33.5 (35.4) | 16.3 [5.5, 43.1], 15.0, 0.39 |
-| Age (18-25 15, 26+ 43) | 10.1 [0.7, 21.7] | 6.0 | 0.17 | 5.1 | 32.1 (17.7) | 10.0 [0.8, 22.7], 6.5, 0.22 |
-| Gender presentation (female 9, male 51) | 2.0 [0.3, 21.2] | 7.5 | 0.81 | 1.0 | 29.3 (21.3) | 2.5 [0.3, 21.2], 8.0, 0.81 |
-| Glasses (9, 48) | 6.3 [0.3, 24.9] | 7.2 | 0.49 | 3.1 | 28.5 (21.6) | 3.3 [0.4, 30.3], 7.7, 0.74 |
+| Skin tone (Dark 26, Light 15, Medium 17) | **18.5** [5.6, 37.7] | **10.6** | **0.089** | 8.0 | 28.5 (25.9) | 14.3 [4.3, 32.6], 10.7, 0.25 |
+| Skin tone, ITA-reliable only (15, 7, 10) | 15.1 [4.7, 40.4] | 14.0 | 0.40 | 6.2 | 37.1 (35.8) | 16.3 [5.5, 43.1], 15.0, 0.39 |
+| Age (18-25 15, 26+ 43) | 9.9 [0.6, 22.9] | 6.3 | 0.22 | 4.9 | 32.0 (18.1) | 10.0 [0.8, 22.7], 6.5, 0.22 |
+| Gender presentation (female 9, male 51) | 1.6 [0.3, 21.8] | 7.9 | 0.87 | 0.8 | 28.2 (21.6) | 2.5 [0.3, 21.2], 8.0, 0.81 |
+| Glasses (9, 48) | 9.4 [0.6, 27.3] | 7.5 | 0.32 | 4.7 | 27.2 (21.8) | 3.3 [0.4, 30.3], 7.7, 0.74 |
 
 *Restricted detector, corrected table. Source: `phase1_baseline/results/posthoc_gap_metrics.csv`, batch
-`20261206T213223Z-cddde8` (pre-correction `20261203T171830Z-3f2f9d`); the max-min values and CIs reproduce
+`20261207T075838Z-eab208` (pre-correction `20261203T171830Z-3f2f9d`); the max-min values and CIs reproduce
 `results/subgroup_audit.csv`. Every corrected gap lies inside its pre-correction CI. One p-value crosses
-0.05: the age equalized-odds gap's, 0.040 before and 0.051 after; nothing in this report rests on it.*
+0.05: the age equalized-odds gap's, 0.040 before and 0.062 after; nothing in this report rests on it.*
 
 How to read the columns:
 
-- **Max-min gap and SD.** The headline gap of 16.3 sits 6.3 points above what random assignment produces,
-  and p 0.12 is still not evidence of a gap.
+- **Max-min gap and SD.** The headline gap of 18.5 sits 7.9 points above what random assignment produces,
+  and p 0.089 is still not evidence of a gap.
   The SD of group F1 is reported beside it because max-min is the noisiest gap statistic and is biased
   upward. On two-group axes the SD is exactly half the max-min and adds nothing.
 - **Equalized-odds gap.** This is the largest range, across groups, of any one-vs-rest true-positive or
   false-positive rate. Its point estimate often sits at or below its own bootstrap CI, which is what
   upward bias looks like. It should be judged against its permutation null, not its CI.
 - **A gap below its chance mean is not evidence of no gap.** The two 9-subject minority axes land
-  under their own permutation mean: gender presentation 2.0 against 7.5, glasses 6.3 against 7.2. At 17% power
+  near or under their own permutation mean: gender presentation 1.6 against 7.9, glasses 9.4 against 7.5
+(p 0.32). At 17% power
   (Section 3.3) that is what an underpowered estimator looks like, not what a fair detector looks
   like. For the glasses row specifically, an effect is now known to exist and to have been missed
   here; Section 3.4 works through why.
@@ -408,21 +417,21 @@ How to read the columns:
 
 *Figure 3. Max-min macro-F1 gaps with 95% subject-bootstrap CIs, both feature sets, with the permutation
 chance mean (black tick) and its p-value, on the corrected table. Source:
-`phase1_baseline/results/posthoc_gap_metrics.csv`, batch `20261206T213223Z-cddde8`.*
+`phase1_baseline/results/posthoc_gap_metrics.csv`, batch `20261207T075838Z-eab208`.*
 
 ### 3.2 The gaps themselves
 
 | | Full features | Restricted (no mouth) |
 |---|---|---|
-| Light / Medium / Dark macro F1 | 65.2 / 48.8 / 64.1 (was 65.9 / 54.9 / 62.7) | 62.2 / 49.1 / 65.4 (was 60.7 / 53.1 / 67.4) |
-| Skin-tone gap, best and worst group | 16.4 [5.0, 35.5], Light vs Medium (was 11.1 [2.5, 30.5], Light vs Medium) | 16.3 [4.9, 34.1], Dark vs Medium (was 14.3 [4.3, 32.6], Dark vs Medium) |
-| ITA-reliable subjects only: gap, best and worst | 11.8 [3.6, 39.9] (was 6.5 [2.6, 33.7], Dark vs Medium) | 13.0 [4.5, 37.5], Dark vs Medium (was 16.3 [5.5, 43.1], Dark vs Medium) |
-| Age gap (18-25 better) | 10.1 [0.7, 24.2] (was 9.6) | 10.1 [0.7, 21.7] (was 10.0) |
-| Gender presentation gap | 2.8 [0.3, 23.8] (was 3.9) | 2.0 [0.3, 21.2] (was 2.5) |
-| Glasses gap | 3.8 [0.3, 24.7], glasses better (was 1.7) | 6.3 [0.3, 24.9], glasses worse (was 3.3) |
+| Light / Medium / Dark macro F1 | 66.9 / 46.7 / 64.2 (was 65.9 / 54.9 / 62.7) | 63.1 / 48.0 / 66.6 (was 60.7 / 53.1 / 67.4) |
+| Skin-tone gap, best and worst group | 20.2 [6.4, 38.9], Light vs Medium (was 11.1 [2.5, 30.5], Light vs Medium) | 18.5 [5.6, 37.7], Dark vs Medium (was 14.3 [4.3, 32.6], Dark vs Medium) |
+| ITA-reliable subjects only: gap, best and worst | 14.1 [3.9, 43.4] (was 6.5 [2.6, 33.7], Dark vs Medium) | 15.1 [4.7, 40.4], Dark vs Medium (was 16.3 [5.5, 43.1], Dark vs Medium) |
+| Age gap (18-25 better) | 9.8 [0.7, 24.0] (was 9.6) | 9.9 [0.6, 22.9] (was 10.0) |
+| Gender presentation gap | 0.3 [0.4, 25.7] (was 3.9) | 1.6 [0.3, 21.8] (was 2.5) |
+| Glasses gap | 3.1 [0.3, 24.1], glasses better (was 1.7) | 9.4 [0.6, 27.3], glasses worse (was 3.3) |
 
-*Corrected table: `phase1_baseline/results/subgroup_audit.csv`, audit batches `20261206T213219Z-11de73`
-(full), `20261206T213209Z-283fda` (restricted) and `20261206T213214Z-7a2e7a` (restricted, ITA-reliable);
+*Corrected table: `phase1_baseline/results/subgroup_audit.csv`, audit batches `20261207T075837Z-1356a5`
+(full), `20261207T075834Z-c734e1` (restricted) and `20261207T075835Z-585b5e` (restricted, ITA-reliable);
 the full-feature ITA-reliable gap is from `posthoc_gap_metrics.csv`, which does not record its best and
 worst group. Pre-correction ("was"): audit batches `20261201T131132Z-22c2e7`, `20261201T131133Z-e14386`
 and `20261201T131135Z-fe9e37`; `PROJECT_TRACKER.md` 1.3 rows.*
@@ -432,16 +441,17 @@ and `20261201T131135Z-fe9e37`; `PROJECT_TRACKER.md` 1.3 rows.*
 - **Medium is the worst skin-tone group in every version.**
 - The best group flips between Light and Dark, depending on the feature set and on whether subjects with
   unreliable ITA are included.
-- The gap's size moves from 11.8 to 16.4 under the same changes (6.5 to 16.3 before the correction).
-- The timestamp correction alone moved the full-feature skin-tone gap by 5.3 points and the Medium group's
-  full-feature F1 by 6.1, with every move inside its CI. That is how much these group-level numbers shift
+- The gap's size moves from 14.1 to 20.2 under the same changes (6.5 to 16.3 before the correction).
+- The timestamp correction alone moved the full-feature skin-tone gap by 9.1 points and the Medium group's
+  full-feature F1 by 8.2, with the gap inside its pre-correction CI. A last-bit change in how the table
+  was parsed moved the same gap by about 4 points (Section 8). That is how much these group-level numbers shift
   under a change that leaves the overall accuracy inside its CI.
 
-None of this is distinguishable from chance (Section 3.1). The skin-tone ordering is reported as
+None of this survives correction for multiple comparisons (Section 3.1). The skin-tone ordering is reported as
 observed, not as an established property of the detector.
 
 **The glasses row is the one line in this table now known to be wrong in substance, not just
-imprecise.** Its 3.8 and 6.3 points (1.7 and 3.3 before the correction), with the sign flipping between
+imprecise.** Its 3.1 and 9.4 points (1.7 and 3.3 before the correction), with the sign flipping between
 feature sets, are not a small true effect measured with wide error bars: they
 are what a 9-against-48 unpaired comparison returns when it cannot see the effect at all. Section 4.2
 measures the same axis within subject and finds the eye-openness signal materially degraded. Section
@@ -494,9 +504,9 @@ clear effect on the same construct this section scored as indistinguishable from
 | | Phase 1, this section | NTHU-DDD, Section 4.2 |
 |---|---|---|
 | Design | unpaired, 9 glasses wearers against 48 others | **paired, 18 subjects recorded both ways** |
-| Glasses contrast | macro-F1 gap **3.8** (full) / **6.3** (restricted); 1.7 / 3.3 before the correction | EAR span **-0.074**, drowsy PERCLOS **-0.161** |
-| Chance mean for that gap | 7.2 restricted, 7.3 full, so the observed gap is *below* chance either way | not applicable, each subject is their own control |
-| Verdict | p 0.49 restricted (0.74 before the correction), nothing above chance | p **0.0028** on both, surviving Bonferroni over 6 tests |
+| Glasses contrast | macro-F1 gap **3.1** (full) / **9.4** (restricted); 1.7 / 3.3 before the correction | EAR span **-0.074**, drowsy PERCLOS **-0.161** |
+| Chance mean for that gap | 7.5 restricted, 7.5 full: the restricted gap sits 1.9 points above chance, the full gap 4.4 below | not applicable, each subject is their own control |
+| Verdict | p 0.32 restricted (0.74 before the correction), nothing above chance | p **0.0028** on both, surviving Bonferroni over 6 tests |
 
 **Both of this section's instruments missed it, for two different and independent reasons.**
 
@@ -528,8 +538,8 @@ detector.
 **The power simulation is corroborated by this, and that is the most transportable thing in the
 report.** Section 3.3's estimates came from UTA-RLDD confusion matrices alone, with no external data
 and no way to check them. Three facts now line up with them: Phase 1's two 9-subject minority axes
-give gaps of 2.0 to 6.3 points across both feature sets (1.7 to 3.9 before the correction), all below their
-own chance means, exactly what a badly underpowered
+give gaps of 0.3 to 9.4 points across both feature sets (1.7 to 3.9 before the correction), all within
+chance (p 0.32 to 0.98), exactly what a badly underpowered
 instrument produces; a paired
 design on 18 subjects finds a large effect in the same construct; and the two differ in statistical
 power, not in the phenomenon they are looking at. Pairing is the reason, and it is the reason Section
@@ -931,19 +941,20 @@ directly.
 
 | Population | Clips | Synthetic agreement | Driving agreement (paired) | Loss [95% CI] | Before correction |
 |---|---|---|---|---|---|
-| All clips (the pre-registered population) | 144 | **45.3%** | **64.0%** | **18.8 points** [2.3, 33.8] | 42.8% / 67.2%, 24.4 points [8.2, 39.6] |
-| Calibrated configurations only (Stage C, confirmation, Stage D, both QC pilots) | 104 | not logged | not logged | **16.2 points** | 47.7% / 70.0%, 22.3 points |
+| All clips (the pre-registered population) | 144 | **42.6%** | **65.0%** | **22.4 points** [5.7, 37.9] | 42.8% / 67.2%, 24.4 points [8.2, 39.6] |
+| Calibrated configurations only (Stage C, confirmation, Stage D, both QC pilots) | 104 | **48.3%** | **66.9%** | **18.7 points** | 47.7% / 70.0%, 22.3 points |
 
 *Corrected values: the HGB restricted-feature row of the Experiment 0c velocity-ablation run
-(`phase2_generator/pilot/results/velocity_ablation_label_consistency_0c.csv`, run
-`20261206T212928Z-aab28b`), which is this check's detector and clips, retrained on the corrected window
+(`phase2_generator/pilot/results/velocity_ablation_label_consistency_0c_st1.csv`, run
+`20261207T075530Z-53c45e`), which is this check's detector and clips, retrained on the corrected window
 table, with the 34 real driving cuts re-measured from the corrected extraction. The 144 synthetic clips
-are generated video and were not re-extracted. That run logs the calibrated loss but not its two
-agreement rates. Pre-correction: `label_consistency_verdict.json`, `label_consistency_clips.csv`. The CI
+are generated video and were not re-extracted. The calibrated subset's two agreement rates are from
+`label_consistency_calibrated_rates.csv`, which reproduces that run's losses exactly before writing.
+Pre-correction: `label_consistency_verdict.json`, `label_consistency_clips.csv`. The CI
 resamples driving clips.*
 
 The pre-registered rule used the pooled figure, and the clips fail it. **They fail on either figure, before
-and after the correction.** The correction narrows the loss by about 6 points, inside the pre-correction CI,
+and after the correction.** The correction narrows the loss by about 2 points, inside the pre-correction CI,
 and the corrected CI still excludes zero. The calibrated figure is the meaningful one, because the
 uncalibrated stages (Gate 4 pilot and eye retargeting) are abandoned configurations nobody would train on.
 
@@ -992,7 +1003,7 @@ configuration. (b) Predicted class by true class, synthetic and driver, per conf
 and more firmly on the corrected table.**
 
 > **Declared change of a criterion's outcome.** On the corrected table, **criterion 1 flips from PASS to
-> FAIL**: the eye-level-only loss goes from **5.6 to 13.6 points**, past the 10-point limit. The ablation's
+> FAIL**: the eye-level-only loss goes from **5.6 to 13.2 points**, past the 10-point limit. The ablation's
 > verdict was already "mechanism not supported", because criterion 2 failed. The flip moves in the
 > direction that supports that existing verdict. **That is why it is flagged here rather than mentioned in
 > passing:** a correction that happens to strengthen a conclusion the project already held deserves the
@@ -1007,26 +1018,26 @@ and more firmly on the corrected table.**
 - *The prediction.* Eye-level features alone should show a much smaller loss. The rule needed all three
   of: a loss of at most 10 points; a paired improvement whose CI lies above zero; and real accuracy of at
   least 45%.
-- *The result, corrected table* (`velocity_ablation_verdict_0c.json`, `velocity_ablation_label_consistency_0c.csv`).
+- *The result, corrected table* (`velocity_ablation_verdict_0c_st1.json`, `velocity_ablation_label_consistency_0c_st1.csv`).
 
   | Criterion | Corrected | Before correction |
   |---|---|---|
-  | 1. Eye-level-only loss at most 10 points | **13.6 [−4.9, 29.8], FAIL** | 5.6 [−13.0, 22.9], pass |
-  | 2. Paired improvement over the restricted set, CI above zero | +5.1 [−10.0, 21.4], fail | +18.9 [0.0, 39.0], fail |
+  | 1. Eye-level-only loss at most 10 points | **13.2 [−5.8, 29.9], FAIL** | 5.6 [−13.0, 22.9], pass |
+  | 2. Paired improvement over the restricted set, CI above zero | +9.2 [−7.1, 27.5], fail | +18.9 [0.0, 39.0], fail |
   | 3. Eye-level-only real accuracy at least 45% | 63.8%, pass | 63.4%, pass |
 
   Losses are written as positive points; the CI is from resampling driving clips. Substantively:
-  - **Removing velocity changes nothing.** Without the velocity features the loss is 18.8 points
-    [2.1, 34.5], identical to the full restricted set's 18.8 (20.0 [1.6, 36.3] against 24.4 before the
-    correction).
-  - **The eye-level-only improvement nearly vanishes.** It was +18.9 points; it is +5.1, centred near zero.
+  - **Removing velocity changes little.** Without the velocity features the loss is 17.9 points
+    [1.3, 33.8], against 22.4 for the full restricted set, a difference of +4.4 [−7.0, 15.1] (20.0
+    [1.6, 36.3] against 24.4 before the correction).
+  - **The eye-level-only improvement halves.** It was +18.9 points; it is +9.2, with a CI spanning zero.
   - **The detector barely uses velocity.** Permutation importance puts the velocity group at 2.5 points
     (Section 2.6, pre-correction table).
   - **One pre-correction argument does not reproduce, and is withdrawn.** Before the correction the
     eye-level-only gap closed from the wrong side: driving agreement fell from 67.2% to 46.9% while
-    synthetic agreement stayed near 42%. On the corrected table, eye-level-only driving agreement is 62.1%
-    against 64.0% for the restricted set, and synthetic agreement 48.5% against 45.3%. The gap no longer
-    closes by losing the real cuts. It barely closes at all, which is what criterion 1 now records.
+    synthetic agreement stayed near 42%. On the corrected table, eye-level-only driving agreement is 59.9%
+    against 65.0% for the restricted set, and synthetic agreement 46.7% against 42.6%. The gap now closes
+    about equally from both sides, and by less than half as much, which is what criterion 1 records.
 
 **(b) Mean openness shifting opposite to PERCLOS. Exploratory; rejected.**
 
@@ -1220,16 +1231,33 @@ black frames (`results/exp0c_verify.csv`). **The residual inference:** a correla
 that corrupted the same frames identically in both runs, is not excluded. It is made implausible, because
 the failure observed depends on thread contention, which does not repeat frame for frame.
 
-**Worked example: the timestamp correction acting alone (53_10).** 53_10's mean reopening speed rose
-**166%** from the old table to the corrected one. Scoring the old and new landmarks on the same corrected
-time axis isolates the landmark contribution: **0.03%**. So essentially the whole change comes from the
-time axis and the duration conventions that go with it, not from the face measurements. 53_10 is not one
-of the 43 variable-rate videos: its clock drifts by at most 1.2 ms, and the landmarker's timestamps moved
-by 0.44 ms on average. A large feature change does not need a large drift. This report isolates the source
-of that change, not its mechanism. How a sub-millisecond re-timing yields a 166% shift in a window mean was
-not decomposed, and the size should be read as unexplained.
+**Worked example: a classification tie (53_10).** 53_10's mean reopening speed rose **166%** from the old
+table to the corrected one, and the whole change is one closure. It runs 12 frames at 137.5 s, and its 12
+frame intervals are each exactly 33.333 ms on the true clock. That makes it exactly **0.400 s**, which the
+0.40 s blink limit (at most 0.40 s) counts as a blink. On the old nominal clock of 29.97 frames per second
+the same 12 frames lasted 0.4004 s, a long closure, which carries no reopening speed. 53_10 is a drowsy
+video with almost no blinks: only two of its windows have a reopening speed in both tables. In one of them
+the reclassified event adds a second blink (reopening speed 1.729 beside 0.393), and that alone moves the
+video mean by 166%.
 
-**The re-run.** No headline moved outside its old CI (Sections 2.2, 2.4, 2.5, 3.1 and 6.1). The Section 2.5
+The rest of the dataset shows the same mechanism at a smaller scale.
+
+- The old and new event detectors find identical closure events, frame for frame: all 28,316 of them
+  across the 182 videos.
+- 299 events change class, in 55 videos (`results/exp0c_vtime_class_flips.csv`). 148 of them are this
+  same 12-frame tie. The short flips, of 4 to 7 frames, all come from 10 videos with real frame gaps of
+  80 to 600 ms, where the true duration differs from the frame count.
+- Window boundaries, one- and two-frame events and frame gaps play no part in 53_10.
+
+The tie is a property of the threshold, which sits exactly on the 30 frames per second lattice, not of
+the timestamp correction. Section 7.3 tests the conclusions at 0.38 and 0.42 s. One earlier figure
+needs a correction. Scoring the old and new landmarks on the same corrected time axis gives a 0.03% change,
+but **that figure covers only windows defined in both tables**. In 53_10, landmark differences add five
+closure events (35 to 40) in windows that had none, which that comparison cannot see.
+
+**The re-run.** No headline moved outside its old CI (Sections 2.2, 2.4, 2.5, 3.1 and 6.1). The values
+reported are from a second, single-threaded run of every model fit with the environment's own packages,
+each reproduced twice before logging; the first corrected run did not reproduce (Section 8). The Section 2.5
 nullity passed its pre-registered survival test: all eight subjects still show no PERCLOS80 rise, and
 none of the four eye-level effect sizes reaches +0.25 in the cohort's direction. One criterion crossed
 its threshold: the velocity ablation's criterion 1 (Section 6.3).
@@ -1298,6 +1326,20 @@ PERCLOS target, the 0.75 target.
 
 **The yawn cue is unvalidated.** Mouth motion in two-pass clips does not follow the driver (mar_p95
 Spearman −0.07). Mouth features were therefore dropped from the paired models.
+
+**The windowed detector's seed-level results are fragile to last-bit input changes.** The first
+corrected detector run did not reproduce. It had been launched from a terminal session that loaded older
+copies of pandas (2.3.2) and numpy (2.3.3) from the user's site directory instead of the environment's own
+(3.1.1, 2.4.6). That pandas parses the window table's numbers inexactly in the last bits: 20,112 of 52,425
+model inputs differ, by at most 9.4e-13 relative. A deliberate load test ruled out thread scheduling: under
+heavy load at a fixed thread count, the predictions did not change. With the older packages visible, all five
+logged seeds reproduce exactly. That perturbation moved single-seed 3-class accuracy by up to 2.7 points,
+the five-seed mean by 0.5, the full-feature skin-tone gap by about 4 and the label-consistency loss by
+3.6. Gradient-boosted trees bin their inputs and break ties between splits, so a last-bit change can change
+a tree. Every value in this report comes from runs pinned to the environment's packages, single-threaded,
+and reproduced twice. The lesson is the size: a seed-level or subgroup-level difference of a few points on
+this dataset can be produced by nothing. That is one more reason the subgroup gaps (Section 3) are reported
+as descriptive (`PROJECT_TRACKER.md`, 2026-12-07; `results/repro_loadtest.csv`).
 
 **Velocity features carry tracker-path instability (Experiment 0c).** MediaPipe's VIDEO mode is
 deterministic on identical decoded input: every clean repeat reproduced bit for bit. But **any
@@ -1396,8 +1438,8 @@ rates were not audited.
   detector).
 - Something about a calm synthetic face reads as drowsy to the detector, and it is not eye closure.
 - Head and framing features are one candidate: together with long closures, they are what separates the
-  eye-level-only loss (13.6 points; 5.6 before the correction) from the no-velocity loss (18.8; 20.0).
-  The correction shrank that difference from 14.4 points to 5.2, and Section 2.6 shows the detector barely
+  eye-level-only loss (13.2 points; 5.6 before the correction) from the no-velocity loss (17.9; 20.0).
+  The correction shrank that difference from 14.4 points to 4.7, and Section 2.6 shows the detector barely
   uses these features on real data. Both argue against them.
 - The 30% loss of face sharpness in two-pass clips is another candidate. No sharpness feature is a model
   input, but sharpness could act through the landmark geometry.
@@ -1424,7 +1466,7 @@ Phase 4 paired design also needs its own power simulation.
 **The project built both components it set out to build.**
 
 - **A real-data baseline.** It is honest about leakage and matches the published figure within its CI
-  (60.7% [54.9, 66.4] against 65.2%; 62.1% before the timestamp correction). It
+  (61.2% [55.2, 67.3] against 65.2%; 62.1% before the timestamp correction). It
   is carried by eye level, and it is blind to about one subject in seven whose eyes do not show their
   drowsiness.
 - **A reenactment generator.** It can close any identity's eyes on command and reproduce a driver's
@@ -1432,9 +1474,10 @@ Phase 4 paired design also needs its own power simulation.
 
 **Neither achieved the project's aim.**
 
-- On 60 subjects, no demographic gap exceeds chance, and none could be established at the available power.
-- The synthetic clips lose 16.2 points of label agreement against their own drivers in the calibrated
-  configurations on the corrected table (22.3 before the timestamp correction), and 18.8 over all clips
+- On 60 subjects, no demographic gap survives correction for multiple comparisons, and none could be
+  established at the available power.
+- The synthetic clips lose 18.7 points of label agreement against their own drivers in the calibrated
+  configurations on the corrected table (22.3 before the timestamp correction), and 22.4 over all clips
   against a 10-point limit, so they cannot be used as labelled training data.
 
 Three mechanisms for that loss were tested and rejected, and its cause is unidentified. The negative

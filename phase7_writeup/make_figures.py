@@ -94,7 +94,7 @@ def fig_window_sweep():
 def fig_gaps():
     t = pd.read_csv(P1 / "results" / "posthoc_gap_metrics.csv")
     # Experiment 0c corrected table (gaps batch); pre-correction was 20261203T171830Z-3f2f9d
-    t = t[t.batch_id.eq("20261206T213223Z-cddde8") & t.statistic.eq("maxmin_f1")]
+    t = t[t.batch_id.eq("20261207T075838Z-eab208") & t.statistic.eq("maxmin_f1")]
     order = [("skin_tone", "Skin tone"), ("skin_tone_ita_reliable", "Skin tone,\nITA-reliable"),
              ("age", "Age"), ("gender_presentation", "Gender\npresentation"), ("glasses", "Glasses")]
     fig, ax = plt.subplots(figsize=(8.4, 3.8))
@@ -108,7 +108,7 @@ def fig_gaps():
                        edgecolor="white", lw=1.5)
             ax.scatter(x, 100 * r.null_mean, s=46, marker="_", color=INK, lw=2, zorder=4,
                        label="chance mean (labels shuffled)" if (i == 0 and k == 0) else None)
-            ax.annotate(f"p {r.null_p:.2f}", (x, 100 * r.ci_hi), textcoords="offset points",
+            ax.annotate((f"p {r.null_p:.3f}" if r.null_p < 0.1 else f"p {r.null_p:.2f}"), (x, 100 * r.ci_hi), textcoords="offset points",
                         xytext=(0, 4), ha="center", fontsize=7.5, color=INK2)
     ax.set_xticks(range(len(order)), [o[1] for o in order])
     ax.set_ylabel("Max-min macro F1 gap, points")
