@@ -1,0 +1,2 @@
+batch_id,git_commit,table,model,feature_set,seeds,majority_accuracy,hmm_accuracy,diff,diff_ci_lo,diff_ci_hi,improvement,videos_changed,n_videos_x_seeds,transition,gru
+20261207T083412Z-293522,2683d99,window_features_w60_s30_pts.csv,hgb,no_mouth,0-4,0.6120879120879121,0.6197802197802198,0.007692307692307665,-0.016306575196008553,0.02983425414364641,False,57,910,"training-fold label sequences, +1 Laplace",not run (stopped before step 2)

@@ -175,6 +175,29 @@ of the pooled-seed predictions. Every corrected value lies inside its pre-correc
 batches were run single-threaded with the environment's own packages and reproduced twice before logging;
 the first corrected batches of 2026-12-06 did not reproduce and are superseded (Section 8).*
 
+**Temporal smoothing does not close the gap to HM-LSTM.** *Pre-registered in `PROJECT_TRACKER.md`
+(`2683d99`) before it ran; step 1 only, the GRU was not run. Source:
+`phase1_baseline/results/hmm_smoothing.csv`, batch `20261207T083412Z-293522`; code `src/hmm_smooth.py`.*
+The published HM-LSTM models the order of a video's segments, while this detector takes a majority vote
+over its windows. To make the comparison fairer, an HMM was fitted over each video's window posteriors:
+
+- transition matrix from the training folds' label sequences only;
+- forward-backward smoothing;
+- the majority of the smoothed labels.
+
+| Method | 3-class video accuracy |
+|---|---|
+| Majority vote | 61.2% |
+| HMM smoothing | 62.0% |
+| Paired difference | **+0.8 points [−1.6, +3.0]** |
+
+The rule claimed an improvement only if the paired subject-level CI excluded zero. It does not: **majority
+voting is not the bottleneck.** The result is close to built in. A video's windows all carry the video's
+label, so the learned transition matrix is almost the identity (0.998 on the diagonal). The HMM therefore
+acts as a soft vote that weighs each window's confidence, and it changes 57 of the 910 seed-by-video
+labels without changing accuracy materially. A sequence model would need within-video label dynamics that
+this dataset's video-level labels do not provide.
+
 **What the comparison supports.**
 
 - Both windowed detectors have CIs that contain the published 65.2%, so they cannot be distinguished from
