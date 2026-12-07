@@ -1,0 +1,3 @@
+run_id,inputs,model,feature_set,windows,drivers,n_synthetic_all,n_synthetic_calibrated,synthetic_agree_all,driving_agree_all,gap_all_pts,synthetic_agree_calibrated,driving_agree_calibrated,gap_calibrated_pts
+20261207T080200Z-fd2a72-old,old,hgb,no_mouth,window_features_w60_s30.csv,label_consistency_drivers.csv,144,104,0.42777777777777776,0.6722222222222222,-24.444444444444446,0.4769230769230769,0.7000000000000001,-22.307692307692307
+20261207T080200Z-fd2a72-0c,0c,hgb,no_mouth,window_features_w60_s30_pts.csv,label_consistency_drivers_pts.csv,144,104,0.4263888888888889,0.6499999999999999,-22.36111111111111,0.4826923076923077,0.6692307692307692,-18.65384615384615

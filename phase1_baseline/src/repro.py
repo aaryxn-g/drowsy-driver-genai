@@ -63,6 +63,8 @@ def verify_logged(fp_path: str, batch: str) -> int:
 def _need_single_thread(allow: bool = False) -> None:
     if os.environ.get("OMP_NUM_THREADS") != "1" and not allow:
         raise SystemExit("OMP_NUM_THREADS must be 1 (set before launch)")
+    if os.environ.get("PYTHONNOUSERSITE") != "1" and not allow:
+        raise SystemExit("PYTHONNOUSERSITE must be 1 (~/.local pandas 2.3.2 parses CSV inexactly)")
 
 
 def fp_detector(windows: Path, feature_set: str, tasks, models, seeds) -> dict:

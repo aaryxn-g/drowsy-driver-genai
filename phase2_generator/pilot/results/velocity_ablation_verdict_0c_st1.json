@@ -1,0 +1,52 @@
+{
+  "run_id": "20261207T075530Z-53c45e",
+  "post_hoc": true,
+  "declared_in": "tracker row 2026-12-03",
+  "no_mouth_reproduces_committed": "n/a, corrected inputs",
+  "windows": "window_features_w60_s30_pts.csv",
+  "drivers": "label_consistency_drivers_pts.csv",
+  "tag": "0c_st1",
+  "level_only_gap_pts": -13.194444444444443,
+  "crit1_gap_ge_minus10": false,
+  "contrast_level_minus_no_mouth": {
+    "pts": 9.166666666666666,
+    "ci_lo": -7.068466839905095,
+    "ci_hi": 27.500443262411338
+  },
+  "crit2_contrast_ci_above_0": false,
+  "crit3": "level_only real 3-class video accuracy >= 45%: read from detector_window_runs.csv",
+  "contrasts": {
+    "hgb:level_only-no_mouth": {
+      "pts": 9.166666666666666,
+      "ci_lo": -7.068466839905095,
+      "ci_hi": 27.500443262411338
+    },
+    "hgb:velocity-no_mouth": {
+      "pts": 30.694444444444446,
+      "ci_lo": 9.090586718246293,
+      "ci_hi": 51.36993016384637
+    },
+    "hgb:no_velocity-no_mouth": {
+      "pts": 4.444444444444445,
+      "ci_lo": -6.973838749558461,
+      "ci_hi": 15.125080128205127
+    },
+    "logreg:level_only-no_mouth": {
+      "pts": 1.3888888888888888,
+      "ci_lo": -5.064446087036865,
+      "ci_hi": 8.724965377649939
+    },
+    "logreg:velocity-no_mouth": {
+      "pts": -12.5,
+      "ci_lo": -26.951198919284025,
+      "ci_hi": 1.3245033112582782
+    },
+    "logreg:no_velocity-no_mouth": {
+      "pts": 0.0,
+      "ci_lo": -9.60074074074074,
+      "ci_hi": 8.905084085087411
+    }
+  },
+  "n_boot": 5000,
+  "bootstrap_unit": "driving clip"
+}
