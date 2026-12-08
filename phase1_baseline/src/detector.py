@@ -92,6 +92,11 @@ FEATURE_SETS["level_only"] = tuple(f for f in FEATURE_SETS["no_mouth"] if f in L
 FEATURE_SETS["velocity"] = tuple(f for f in FEATURE_SETS["no_mouth"] if f in VELOCITY_FEATURES)
 FEATURE_SETS["no_velocity"] = tuple(f for f in FEATURE_SETS["no_mouth"]
                                     if f not in VELOCITY_FEATURES)
+# DEPLOYMENT variant (tracker 2026-12-08, pre-registered): the browser demo cannot reproduce
+# solvePnP, so it computes no head-pose feature. Changes no reported result.
+FEATURE_SETS["no_head"] = tuple(f for f in FEATURE_SETS["no_mouth"] if f not in HEAD_FEATURES)
+if len(FEATURE_SETS["no_head"]) != len(FEATURE_SETS["no_mouth"]) - len(HEAD_FEATURES):  # pragma: no cover
+    raise RuntimeError("no_head: a head feature is missing from no_mouth")
 for _name, _want in (("level_only", LEVEL_FEATURES), ("velocity", VELOCITY_FEATURES)):
     if set(FEATURE_SETS[_name]) != set(_want):  # pragma: no cover - guards renames
         raise RuntimeError(f"{_name} lost a column: {set(_want) - set(FEATURE_SETS[_name])}")

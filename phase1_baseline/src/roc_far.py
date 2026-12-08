@@ -39,7 +39,7 @@ R = det.REPO / "results"
 FIG = det.REPO.parent / "phase7_writeup" / "figures"
 WIN = det.REPO / "data" / "window_features_w60_s30_pts.csv"
 SEEDS = (0, 1, 2, 3, 4)
-FEATS = det.FEATURE_SETS["no_mouth"]
+FEATS = det.FEATURE_SETS["no_mouth"]  # rebound by --feature-set in main()
 AXES = {"skin_tone": "primary", "age": "primary", "gender_presentation": "primary",
         "glasses": "supplementary"}
 N_BOOT = N_PERM = 2000
@@ -194,9 +194,15 @@ def main(argv=None) -> int:
     ap_.add_argument("--no-log", action="store_true")
     ap_.add_argument("--fp", required=True)
     ap_.add_argument("--figures", action="store_true", help="with --no-log: render the figures only")
+    ap_.add_argument("--feature-set", default="no_mouth", choices=sorted(det.FEATURE_SETS),
+                     help="fig8/fig9 are the no_mouth figures and are drawn for no_mouth only")
     a = ap_.parse_args(argv)
     if os.environ.get("OMP_NUM_THREADS") != "1" or os.environ.get("PYTHONNOUSERSITE") != "1":
         raise SystemExit("OMP_NUM_THREADS=1 and PYTHONNOUSERSITE=1 are required")
+    global FEATS
+    FEATS = det.FEATURE_SETS[a.feature_set]
+    draw = a.feature_set == "no_mouth"
+    print("feature set", a.feature_set, len(FEATS), FEATS)
     fp = {}
     W = det.load_windows(WIN)
     vid, thr = run(W, fp)
@@ -217,12 +223,12 @@ def main(argv=None) -> int:
     with open(Path_fp, "w") as fh:
         json.dump(fp, fh, sort_keys=True)
     if a.no_log:
-        if a.figures:
+        if a.figures and draw:
             figures(vid, gaps_tbl, far_tbl, auc, auc_ci, ap, ap_ci)
         return 0
     batch = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
     head = {"batch_id": batch, "git_commit": det._git_commit(), "table": WIN.name,
-            "model": "hgb", "feature_set": "no_mouth", "seeds": "0-4",
+            "model": "hgb", "feature_set": a.feature_set, "seeds": "0-4",
             "threshold_rule": "per outer fold, Youden J on inner leave-one-fold-out scores of the "
                               "training folds only; ties -> highest threshold",
             "auc": auc, "auc_ci_lo": auc_ci[0], "auc_ci_hi": auc_ci[1],
@@ -236,7 +242,8 @@ def main(argv=None) -> int:
     rows += [{**head, "kind": "axis_gap", **r} for r in gaps_tbl.to_dict("records")]
     out = R / "roc_operating_point.csv"
     pd.DataFrame(rows).to_csv(out, mode="a", header=not out.exists(), index=False)
-    figures(vid, gaps_tbl, far_tbl, auc, auc_ci, ap, ap_ci)
+    if draw:
+        figures(vid, gaps_tbl, far_tbl, auc, auc_ci, ap, ap_ci)
     print("wrote", out, "batch", batch)
     return 0
 
