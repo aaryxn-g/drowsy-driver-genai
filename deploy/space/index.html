@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driver Drowsiness Detector</title>
+<style>
+  :root{
+    --bg:#ffffff; --fg:#14171c; --muted:#5d6672; --line:#e3e7ec;
+    --card:#f7f8fa; --accent:#3d5afe; --ok:#1f9d55; --warn:#c77700; --bad:#d1343c;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  :root:not([data-theme="light"]){ @media (prefers-color-scheme:dark){
+    --bg:#101216; --fg:#e8ecf1; --muted:#9aa4b2; --line:#252a32;
+    --card:#171a20; --accent:#7c8cff; --ok:#4ec77f; --warn:#e3a33a; --bad:#ff6b73;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#101216; --fg:#e8ecf1; --muted:#9aa4b2; --line:#252a32;
+    --card:#171a20; --accent:#7c8cff; --ok:#4ec77f; --warn:#e3a33a; --bad:#ff6b73;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 16px 64px}
+  header h1{font-size:26px;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em}
+  header p{margin:0;color:var(--muted)}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+  .badge{font:12px/1 var(--mono);padding:6px 9px;border:1px solid var(--line);
+         border-radius:999px;color:var(--muted);background:var(--card)}
+  .badge b{color:var(--fg)}
+  nav{display:flex;gap:4px;margin:26px 0 18px;border-bottom:1px solid var(--line)}
+  nav button{appearance:none;background:none;border:0;border-bottom:2px solid transparent;
+    color:var(--muted);font:inherit;font-weight:500;padding:9px 13px;cursor:pointer}
+  nav button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+  section[hidden]{display:none}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:800px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .stage{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
+  .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .stage canvas{pointer-events:none}
+  button.primary{appearance:none;border:0;border-radius:9px;background:var(--accent);
+    color:#fff;font:inherit;font-weight:600;padding:10px 16px;cursor:pointer}
+  button.ghost{appearance:none;border:1px solid var(--line);border-radius:9px;
+    background:transparent;color:var(--fg);font:inherit;padding:9px 14px;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .verdict{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:2px 0 10px}
+  .verdict.Alert{color:var(--ok)} .verdict.Borderline{color:var(--warn)} .verdict.Drowsy{color:var(--bad)}
+  .meter{height:9px;border-radius:999px;background:var(--line);overflow:hidden}
+  .meter>i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+  .kv{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin-top:14px;
+      font:12.5px/1.7 var(--mono)}
+  .kv span:nth-child(odd){color:var(--muted)}
+  .status{font:13px/1.5 var(--mono);color:var(--muted);min-height:2.6em}
+  .spark{width:100%;height:76px;display:block;margin-top:12px}
+  h2{font-size:17px;margin:26px 0 8px;letter-spacing:-.01em}
+  h2:first-child{margin-top:0}
+  p,li{color:var(--fg)} .muted{color:var(--muted)}
+  .prose{max-width:68ch}
+  .prose code{font:12.5px var(--mono);background:var(--card);padding:1px 5px;border-radius:5px}
+  input[type=file]{font:13px var(--mono);color:var(--muted);width:100%}
+  .files{display:grid;gap:12px}
+  .note{border-left:2px solid var(--accent);padding:2px 0 2px 12px;color:var(--muted);
+        font-size:14px;margin:10px 0}
+  footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);
+         color:var(--muted);font-size:13px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Driver drowsiness detector</h1>
+  <p>The research pipeline, running entirely in your browser.</p>
+  <div class="badges">
+    <span class="badge">AUC <b id="b-auc">0.938</b></span>
+    <span class="badge">false alarms <b id="b-far">8.3%</b></span>
+    <span class="badge">recall <b id="b-rec">79.0%</b></span>
+    <span class="badge">subject-independent</span>
+    <span class="badge">nothing leaves this device</span>
+  </div>
+</header>
+
+<nav role="tablist">
+  <button role="tab" id="t-live" aria-selected="true">Live camera</button>
+  <button role="tab" id="t-file" aria-selected="false">Upload video</button>
+  <button role="tab" id="t-about" aria-selected="false">How it works</button>
+</nav>
+
+<!-- ------------------------------------------------------------------ live -->
+<section id="s-live">
+  <div class="grid">
+    <div>
+      <div class="stage">
+        <video id="cam" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div class="row">
+        <button class="primary" id="start">Start camera</button>
+        <button class="ghost" id="recal" disabled>Recalibrate</button>
+      </div>
+      <p class="note">The first 60 seconds calibrate the detector to your eyes. Sit
+        normally and look at the camera. Scoring starts by itself after that.</p>
+    </div>
+    <div class="card">
+      <div class="verdict" id="v-verdict">Not started</div>
+      <div class="meter"><i id="v-meter"></i></div>
+      <div class="status" id="v-status">Press start. Your camera feed stays on this device.</div>
+      <canvas class="spark" id="v-spark"></canvas>
+      <div class="kv" id="v-kv"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------ file -->
+<section id="s-file" hidden>
+  <div class="grid">
+    <div class="card">
+      <div class="files">
+        <div>
+          <strong>1. Calibration clip</strong>
+          <p class="muted" style="margin:2px 0 6px">The same person, alert, 30 seconds or more.</p>
+          <input type="file" id="f-alert" accept="video/*">
+        </div>
+        <div>
+          <strong>2. Clip to score</strong>
+          <p class="muted" style="margin:2px 0 6px">The same person, any state.</p>
+          <input type="file" id="f-target" accept="video/*">
+        </div>
+      </div>
+      <div class="row"><button class="primary" id="run" disabled>Score</button></div>
+      <p class="note">Two clips, because the detector calibrates per person. This mirrors
+        the method exactly: the baseline comes from the subject's own alert recording and
+        is reused for their other recordings.</p>
+      <div id="examples"></div>
+    </div>
+    <div class="card">
+      <div class="verdict" id="f-verdict">No result yet</div>
+      <div class="meter"><i id="f-meter"></i></div>
+      <div class="status" id="f-status">Choose two clips and press Score.</div>
+      <canvas class="spark" id="f-spark"></canvas>
+      <div class="kv" id="f-kv"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ----------------------------------------------------------------- about -->
+<section id="s-about" hidden class="prose">
+  <h2>What this is</h2>
+  <p>A subject-independent driver fatigue detector built for a Generative AI course project
+     at BITS Pilani Dubai Campus. The page runs the same pipeline as the research code:
+     facial landmarks, eye aspect ratio rescaled against a per-person alert baseline,
+     closure-event detection, 60-second window features, and a gradient-boosted classifier
+     trained on UTA-RLDD with subject-level folds.</p>
+
+  <h2>The step that matters</h2>
+  <p>Eye aspect ratio is not comparable between people. A narrow-eyed driver's wide-open eye
+     can measure lower than a wide-eyed driver's half-shut one. So the pipeline rescales it
+     to a 0 to 1 openness scale against percentiles of <em>this person's</em> eye, measured
+     while they are alert.</p>
+  <p>Published work on the same dataset measures that single choice at roughly forty accuracy
+     points: without it, the same features sit near chance. That is why this page spends its
+     first minute calibrating, and why the upload tab asks for two clips rather than one.</p>
+
+  <h2>Pipeline</h2>
+  <ol>
+    <li><strong>Landmarks.</strong> MediaPipe Face Landmarker, 478 points, WebAssembly, in video mode.</li>
+    <li><strong>Geometry.</strong> Eye aspect ratio from six points per eye; mouth aspect ratio
+        averaged over three lip pairs rather than one, which is far steadier during speech.</li>
+    <li><strong>Normalisation.</strong> Openness, as above.</li>
+    <li><strong>Events.</strong> A closure opens below 0.45 openness and closes above 0.60. The
+        gap stops a signal hovering at one threshold from registering dozens of events, and an
+        event must reach 70% shut to count at all. Events band into blinks, long closures and
+        microsleep candidates.</li>
+    <li><strong>Window features.</strong> PERCLOS80 and PERCLOS70, mean openness, blink rate and
+        duration, eyelid closing and reopening speed, long closures and microsleeps per minute,
+        over a rolling 60 seconds.</li>
+    <li><strong>Classification.</strong> Histogram gradient boosting, exported to JSON and
+        evaluated here. The export is checked against the Python model to 1e-9.</li>
+  </ol>
+
+  <h2>What it is not</h2>
+  <p>A research prototype, not a driver-monitoring product. Three limits are measured rather
+     than guessed:</p>
+  <ul>
+    <li><strong>Infrared and night.</strong> Face tracking falls from 98% to 75% on infrared
+        footage, and night is when fatigue matters most.</li>
+    <li><strong>Thresholds do not transfer.</strong> Across datasets the ranking of drivers by
+        drowsiness holds, but the decision threshold does not. A new camera or population needs
+        recalibrating.</li>
+    <li><strong>Roughly one person in seven shows no eyelid signal at all.</strong> For eight of
+        60 subjects there is no measurable eye-closure rise when they become drowsy, and
+        few-shot personalisation did not fix it.</li>
+  </ul>
+
+  <h2>Privacy</h2>
+  <p>Everything runs in your browser. No frame, feature or result is uploaded, stored or
+     logged. There is no server to send it to: this is a static page.</p>
+
+  <h2>Data</h2>
+  <p>Trained on <strong>UTA-RLDD</strong> and validated on <strong>NTHU-DDD</strong>. Both are
+     licensed for research use only and neither is redistributed here. No dataset participant
+     appears anywhere on this page; every face in the example clips is a generated synthetic
+     identity.</p>
+</section>
+
+<footer>
+  Aaryan Gupta, 2023A7PS0360U, BITS Pilani Dubai Campus.
+  <span id="foot-link"></span>
+</footer>
+
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
