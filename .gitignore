@@ -86,3 +86,6 @@ Thumbs.db
 
 # Space export: joblib model is a local by-product of export_model.py; only model.json ships
 deploy/space/*.joblib
+
+# Local clone of the Hugging Face Space, pushed separately
+deploy/hf_space_clone/
