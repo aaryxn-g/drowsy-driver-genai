@@ -2,7 +2,7 @@
 
 Both sides get the SAME per-frame landmarker output, so only the feature arithmetic is compared.
 
-1. Example clips. The three generated example clips (synthetic identities) are decoded once by the
+1. Generated clips. Three generated clips (synthetic identities, kept outside the repo, see EX) are decoded once by the
    Python extractor (vfr_reextract.process_video_pts, the code that built data/frames_pts, with the
    same face_landmarker.task the Space bundles). The calibration clip's EAR gives the baseline
    (blinks.estimate_baseline in Python, baselineFrom in JS) and each clip is scored as one stretch,
@@ -35,7 +35,10 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 SPACE = REPO.parent / "deploy" / "space"
-EX = SPACE / "assets" / "examples"
+# The clips are generated faces animated with motion from UTA-RLDD drivers, so they are not
+# committed or shipped; they live outside the repo (CLAUDE.md: nothing participant-derived).
+EX = Path(os.environ.get("SPACE_PARITY_CLIPS",
+                         Path.home() / "aaryan_drowsy_private" / "space_parity_clips"))
 HARNESS = Path(__file__).with_name("js") / "features_parity.mjs"
 CLIPS = {"calibration": "syn02_calibration_alert.mp4", "alert": "syn02_score_alert.mp4",
          "drowsy": "syn02_score_drowsy.mp4"}

@@ -56,8 +56,8 @@ is bundled; the MediaPipe WebAssembly runtime loads from jsDelivr.
 - The JSON model evaluated by `model.js` matches scikit-learn's `predict_proba` on all 3,495
   windows of the training table to 2.2e-16 (`phase1_baseline/tests/test_space_model_parity.py`).
 - `features.js`, given the same landmarks, reproduces the training table's 11 features
-  exactly on 280 windows from 15 videos, and the Python pipeline exactly on the example
-  clips (`phase1_baseline/tests/test_space_features_parity.py`).
+  exactly on 280 windows from 15 videos, and the Python pipeline exactly on three generated
+  clips kept outside the repository (`phase1_baseline/tests/test_space_features_parity.py`).
 
 ## Limits
 
@@ -69,14 +69,19 @@ above the label-shuffle null's 95th percentile, p 0.021, but not after correctin
 three groupings tested). With nine people it is not established; it is reported because it
 is the deployed model.
 
+## Generated faces are misread
+
+The detector does not work on AI-generated faces, and this Space ships no example clips for
+that reason. On the project's 144 LivePortrait clips it agreed with the intended alert or
+drowsy state 42.6% of the time, against 65.0% on the real recordings that drove them: eye
+level transfers to the generated face, blink kinematics do not. That failure is the
+project's central finding, so a generated clip uploaded here will usually be misread. Use
+the **Live camera** tab on a real face; that is where the detector works.
+
 ## Data
 
 Trained on UTA-RLDD and validated on NTHU-DDD, both licensed for research use only and
-neither redistributed here. The example clips show one SDXL-generated identity (a person who
-does not exist), animated by LivePortrait in the project's Phase 2 pilot with eye and head
-motion taken from UTA-RLDD recordings. No participant's face and no dataset frame appears
-anywhere in this Space. They were picked for a clear contrast, not as a
-representative sample: the project's label-consistency check failed on generated clips
-overall.
+neither redistributed here. No dataset participant's face, no dataset frame and no motion
+taken from a participant appears anywhere in this Space.
 
 Code and full report: https://github.com/aaryxn-g/drowsy-driver-genai

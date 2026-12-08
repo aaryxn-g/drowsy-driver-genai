@@ -83,3 +83,6 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# Space export: joblib model is a local by-product of export_model.py; only model.json ships
+deploy/space/*.joblib

@@ -134,7 +134,11 @@
       <p class="note">Two clips, because the detector calibrates per person. This mirrors
         the method exactly: the baseline comes from the subject's own alert recording and
         is reused for their other recordings.</p>
-      <div id="examples"></div>
+      <p class="note"><strong>Generated faces are misread.</strong> Clips of AI-generated faces
+        (for example LivePortrait animations) are not classified correctly: on 144 such clips the
+        detector agreed with the intended state 42.6% of the time, against 65.0% on the real
+        recordings that drove them. That failure is the project's central finding. The
+        <strong>live camera</strong> tab, on a real face, is where the detector works.</p>
     </div>
     <div class="card">
       <div class="verdict" id="f-verdict">No result yet</div>
@@ -210,8 +214,7 @@
   <h2>Data</h2>
   <p>Trained on <strong>UTA-RLDD</strong> and validated on <strong>NTHU-DDD</strong>. Both are
      licensed for research use only and neither is redistributed here. No dataset participant
-     appears anywhere on this page; every face in the example clips is a generated synthetic
-     identity.</p>
+     appears anywhere on this page, and the page ships no example clips.</p>
 </section>
 
 <footer>

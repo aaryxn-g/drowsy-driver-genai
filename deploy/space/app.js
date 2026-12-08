@@ -281,49 +281,6 @@ async function scanVideo(file, onProgress) {
   } finally { lmk.close(); }
 }
 
-/* --------------------------------------------------------------- examples */
-// Generated clips: SDXL identities (people who do not exist) animated by LivePortrait.
-// No dataset frame. Same identity in all three, so one calibration clip serves both.
-const EXAMPLES = [
-  { label: "Example: alert driver", calib: "assets/examples/syn02_calibration_alert.mp4",
-    target: "assets/examples/syn02_score_alert.mp4" },
-  { label: "Example: drowsy driver", calib: "assets/examples/syn02_calibration_alert.mp4",
-    target: "assets/examples/syn02_score_drowsy.mp4" },
-];
-
-async function asFile(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url} failed to load (${r.status})`);
-  return new File([await r.blob()], url.split("/").pop(), { type: "video/mp4" });
-}
-
-{
-  const box = $("examples");
-  const p = document.createElement("p");
-  p.className = "note";
-  p.textContent = "No clips of your own? Each example pairs a calibration clip with a clip to " +
-    "score. Every face is generated; no dataset participant appears.";
-  const row = document.createElement("div");
-  row.className = "row";
-  for (const ex of EXAMPLES) {
-    const b = document.createElement("button");
-    b.className = "ghost"; b.textContent = ex.label;
-    b.addEventListener("click", async () => {
-      for (const x of row.querySelectorAll("button")) x.disabled = true;
-      try {
-        paint("f", null, null, "Loading the example clips.");
-        [fileState.alert, fileState.target] = await Promise.all([asFile(ex.calib), asFile(ex.target)]);
-        $("f-alert").value = ""; $("f-target").value = "";
-        await scoreFiles();
-      } catch (e) {
-        paint("f", null, null, "Failed: " + e.message);
-      } finally { for (const x of row.querySelectorAll("button")) x.disabled = false; }
-    });
-    row.append(b);
-  }
-  box.append(p, row);
-}
-
 /* ------------------------------------------------------------------- boot */
 (async () => {
   try {
