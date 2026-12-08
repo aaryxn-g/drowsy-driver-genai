@@ -89,3 +89,12 @@ deploy/space/*.joblib
 
 # Local clone of the Hugging Face Space, pushed separately
 deploy/hf_space_clone/
+
+# Local working artefacts mirrored from the GPU server
+.claude/
+phase2_generator/pilot/**/*.log
+phase2_generator/pilot/*/driving/
+phase2_generator/pilot/*/per_frame/
+phase2_generator/pilot/*/templates/
+phase2_generator/pilot/*/pass1/
+**/.gitkeep.md
