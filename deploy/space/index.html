@@ -75,9 +75,9 @@
   <h1>Driver drowsiness detector</h1>
   <p>The research pipeline, running entirely in your browser.</p>
   <div class="badges">
-    <span class="badge">AUC <b id="b-auc">0.938</b></span>
+    <span class="badge">AUC <b id="b-auc">0.937</b></span>
     <span class="badge">false alarms <b id="b-far">8.3%</b></span>
-    <span class="badge">recall <b id="b-rec">79.0%</b></span>
+    <span class="badge">recall <b id="b-rec">77.4%</b></span>
     <span class="badge">subject-independent</span>
     <span class="badge">nothing leaves this device</span>
   </div>
@@ -167,8 +167,10 @@
   <h2>Pipeline</h2>
   <ol>
     <li><strong>Landmarks.</strong> MediaPipe Face Landmarker, 478 points, WebAssembly, in video mode.</li>
-    <li><strong>Geometry.</strong> Eye aspect ratio from six points per eye; mouth aspect ratio
-        averaged over three lip pairs rather than one, which is far steadier during speech.</li>
+    <li><strong>Geometry.</strong> Eye aspect ratio from six points per eye, the two eyes
+        averaged. The model uses eye features only: mouth features were dropped because generated
+        training clips could not reproduce mouth motion, and head-pose features because the
+        browser cannot reproduce the research code's pose solver (dropping them cost 0.0003 AUC).</li>
     <li><strong>Normalisation.</strong> Openness, as above.</li>
     <li><strong>Events.</strong> A closure opens below 0.45 openness and closes above 0.60. The
         gap stops a signal hovering at one threshold from registering dozens of events, and an
@@ -176,13 +178,14 @@
         microsleep candidates.</li>
     <li><strong>Window features.</strong> PERCLOS80 and PERCLOS70, mean openness, blink rate and
         duration, eyelid closing and reopening speed, long closures and microsleeps per minute,
-        over a rolling 60 seconds.</li>
+        over a rolling 60 seconds. This code is checked against the research pipeline: on
+        identical landmarks it reproduces the training table's features exactly.</li>
     <li><strong>Classification.</strong> Histogram gradient boosting, exported to JSON and
         evaluated here. The export is checked against the Python model to 1e-9.</li>
   </ol>
 
   <h2>What it is not</h2>
-  <p>A research prototype, not a driver-monitoring product. Three limits are measured rather
+  <p>A research prototype, not a driver-monitoring product. Four limits are measured rather
      than guessed:</p>
   <ul>
     <li><strong>Infrared and night.</strong> Face tracking falls from 98% to 75% on infrared
@@ -190,6 +193,11 @@
     <li><strong>Thresholds do not transfer.</strong> Across datasets the ranking of drivers by
         drowsiness holds, but the decision threshold does not. A new camera or population needs
         recalibrating.</li>
+    <li><strong>Female-presenting drivers may be over-flagged.</strong> On held-out data this
+        model raised a false alarm on the alert video of 3 of 9 female-presenting drivers, against
+        2 of 51 male-presenting. With nine people that is not an established effect (it does not
+        survive correction for testing three groupings), but it is the largest gap measured and
+        it is in the deployed model.</li>
     <li><strong>Roughly one person in seven shows no eyelid signal at all.</strong> For eight of
         60 subjects there is no measurable eye-closure rise when they become drowsy, and
         few-shot personalisation did not fix it.</li>

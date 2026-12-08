@@ -1,25 +1,37 @@
 /* app.js  ·  UI, MediaPipe wiring, live and offline scoring. */
 import { FilesetResolver, FaceLandmarker }
   from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs";
-import { CFG, earOf, marOf, baselineFrom, opennessOf, windowFeatures } from "./features.js";
+import { CFG, earBoth, baselineFrom, windowFeatures } from "./features.js";
 import { loadModel, predict, modelMeta, featureOrder } from "./model.js";
 
 const $ = id => document.getElementById(id);
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm";
 const TASK = "./face_landmarker.task";
 
-let landmarker = null;
+let landmarker = null;   // the live camera's
+let fileset = null;
 
-async function getLandmarker() {
-  if (landmarker) return landmarker;
-  const files = await FilesetResolver.forVisionTasks(WASM);
-  landmarker = await FaceLandmarker.createFromOptions(files, {
-    baseOptions: { modelAssetPath: TASK, delegate: "GPU" },
+async function createLandmarker() {
+  fileset = fileset || await FilesetResolver.forVisionTasks(WASM);
+  const opts = delegate => ({
+    baseOptions: { modelAssetPath: TASK, delegate },
     runningMode: "VIDEO", numFaces: 1,
     outputFaceBlendshapes: false, outputFacialTransformationMatrixes: false,
   });
+  try {
+    return await FaceLandmarker.createFromOptions(fileset, opts("GPU"));
+  } catch (e) {   // no WebGL2 (some browsers, headless): the CPU path gives the same landmarks, slower
+    console.info("GPU delegate unavailable, using CPU:", e && e.message);
+    return FaceLandmarker.createFromOptions(fileset, opts("CPU"));
+  }
+}
+
+async function getLandmarker() {
+  if (!landmarker) landmarker = await createLandmarker();
   return landmarker;
 }
+
+const fmt = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : "–");
 
 /* ------------------------------------------------------------------- tabs */
 const TABS = [["t-live", "s-live"], ["t-file", "s-file"], ["t-about", "s-about"]];
@@ -43,17 +55,18 @@ function paint(prefix, feats, res, statusText) {
   kv.innerHTML = "";
   if (!feats) return;
   const show = [
-    ["drowsy probability", res ? (res.prob * 100).toFixed(1) + "%" : "-"],
-    ["PERCLOS80", feats.perclos80_mean.toFixed(3)],
-    ["PERCLOS70", feats.perclos70_mean.toFixed(3)],
-    ["mean openness", feats.mean_openness.toFixed(3)],
-    ["blinks / min", feats.blink_rate_per_min.toFixed(1)],
-    ["mean blink (s)", feats.mean_blink_duration_s.toFixed(3)],
-    ["reopening speed", feats.mean_reopening_speed.toFixed(2)],
-    ["long closures / min", feats.n_long_closures_per_min.toFixed(2)],
-    ["microsleeps / min", feats.n_microsleeps_per_min.toFixed(2)],
-    ["closure time / min", feats.total_closure_s_per_min.toFixed(2)],
-    ["tracking coverage", (feats._coverage * 100).toFixed(0) + "%"],
+    ["drowsy probability", res ? (res.prob * 100).toFixed(1) + "%" : "–"],
+    ["PERCLOS80", fmt(feats.perclos80_mean, 3)],
+    ["PERCLOS70", fmt(feats.perclos70_mean, 3)],
+    ["mean openness", fmt(feats.mean_openness, 3)],
+    ["blinks / min", fmt(feats.blink_rate_per_min, 1)],
+    ["mean blink (s)", fmt(feats.mean_blink_duration_s, 3)],
+    ["closing speed", fmt(feats.mean_closing_speed, 2)],
+    ["reopening speed", fmt(feats.mean_reopening_speed, 2)],
+    ["long closures / min", fmt(feats.n_long_closures_per_min, 2)],
+    ["microsleeps / min", fmt(feats.n_microsleeps_per_min, 2)],
+    ["closure time / min", fmt(feats.total_closure_s_per_min, 2)],
+    ["tracking coverage", fmt(feats._coverage * 100, 0) + "%"],
   ];
   for (const [k, v] of show) {
     const a = document.createElement("span"); a.textContent = k;
@@ -137,11 +150,7 @@ function step(v, now) {
   live.frames++;
   if (live.frames % 15 === 0) live.fps = 15 / ((now - (live.fpsT0 || now)) / 1000 || 1), live.fpsT0 = now;
 
-  let ear = NaN, mar = NaN;
-  if (lm) {
-    ear = (earOf(lm, CFG.RIGHT_EYE) + earOf(lm, CFG.LEFT_EYE)) / 2;
-    mar = marOf(lm);
-  }
+  const ear = lm ? earBoth(lm, v.videoWidth, v.videoHeight) : NaN;
   drawOverlay(v, lm);
 
   if (live.phase === "calibrate") {
@@ -167,7 +176,7 @@ function step(v, now) {
   }
 
   if (live.phase !== "run") return;
-  live.rows.push({ t, ear, mar });
+  live.rows.push({ t, ear });
   const cut = t - CFG.WINDOW_S;
   while (live.rows.length && live.rows[0].t < cut) live.rows.shift();
 
@@ -203,10 +212,11 @@ $("f-alert").addEventListener("change", e => { fileState.alert = e.target.files[
 $("f-target").addEventListener("change", e => { fileState.target = e.target.files[0] || null; syncRun(); });
 function syncRun() { $("run").disabled = !(fileState.alert && fileState.target); }
 
-$("run").addEventListener("click", async () => {
+$("run").addEventListener("click", scoreFiles);
+
+async function scoreFiles() {
   $("run").disabled = true;
   try {
-    await getLandmarker();
     paint("f", null, null, "Reading the calibration clip.");
     const a = await scanVideo(fileState.alert, p =>
       paint("f", null, null, `Calibration clip ${Math.round(p * 100)}%`));
@@ -223,34 +233,95 @@ $("run").addEventListener("click", async () => {
     if (!feats) { paint("f", null, null, "That clip was not tracked well enough to score."); return; }
     const out = predict(feats);
     paint("f", feats, out,
-      `baseline open ${base.open.toFixed(3)} · closed ${base.closed.toFixed(3)} · span ${base.span.toFixed(3)}`);
+      `${t.length} frames · ${fmt(feats._duration, 1)} s · baseline open ${base.open.toFixed(3)} · ` +
+      `closed ${base.closed.toFixed(3)} · span ${base.span.toFixed(3)}`);
     spark("f-spark", feats._openness);
   } catch (e) {
     paint("f", null, null, "Failed: " + e.message);
-  } finally { $("run").disabled = false; }
-});
+  } finally { syncRun(); }
+}
 
-/** Decode a video file frame by frame and return [{t, ear, mar}]. */
-function scanVideo(file, onProgress) {
-  return new Promise((resolve, reject) => {
-    const v = document.createElement("video");
-    v.muted = true; v.playsInline = true; v.preload = "auto";
-    v.src = URL.createObjectURL(file);
-    const rows = [];
-    let ts = 0;
-    v.addEventListener("error", () => reject(new Error("could not decode that video")));
-    v.addEventListener("loadedmetadata", () => { v.currentTime = 0; v.play().catch(reject); });
-    const grab = (_now, meta) => {
-      const lm = landmarker.detectForVideo(v, (ts += 33))?.faceLandmarks?.[0];
-      let ear = NaN, mar = NaN;
-      if (lm) { ear = (earOf(lm, CFG.RIGHT_EYE) + earOf(lm, CFG.LEFT_EYE)) / 2; mar = marOf(lm); }
-      rows.push({ t: meta ? meta.mediaTime : v.currentTime, ear, mar });
-      if (onProgress && v.duration) onProgress(Math.min(1, v.currentTime / v.duration));
-      if (!v.ended) v.requestVideoFrameCallback(grab);
-    };
-    v.addEventListener("playing", () => v.requestVideoFrameCallback(grab), { once: true });
-    v.addEventListener("ended", () => { URL.revokeObjectURL(v.src); resolve(rows); });
-  });
+/**
+ * Decode a video file frame by frame and return [{t, ear}], t in seconds from the first frame.
+ * As the Python extractor: a fresh VIDEO-mode landmarker per clip, fed the frame's media time
+ * (forced strictly increasing). Playback pauses while each frame is landmarked, so a slow
+ * landmarker cannot make the decoder skip frames, which would shorten blinks and drop events.
+ */
+async function scanVideo(file, onProgress) {
+  const lmk = await createLandmarker();
+  try {
+    return await new Promise((resolve, reject) => {
+      const v = document.createElement("video");
+      v.muted = true; v.playsInline = true; v.preload = "auto";
+      v.src = URL.createObjectURL(file);
+      const rows = [];
+      let lastTs = -1, t0 = null, done = false;
+      const finish = () => {
+        if (done) return; done = true;
+        URL.revokeObjectURL(v.src); resolve(rows);
+      };
+      v.addEventListener("error", () => reject(new Error("could not decode that video")));
+      v.addEventListener("loadedmetadata", () => { v.currentTime = 0; v.play().catch(reject); });
+      const grab = (_now, meta) => {
+        v.pause();
+        const mt = meta ? meta.mediaTime : v.currentTime;
+        if (t0 === null) t0 = mt;
+        const ts = Math.max(lastTs + 1, Math.round((mt - t0) * 1000));
+        lastTs = ts;
+        const lm = lmk.detectForVideo(v, ts)?.faceLandmarks?.[0];
+        rows.push({ t: mt - t0, ear: lm ? earBoth(lm, v.videoWidth, v.videoHeight) : NaN });
+        if (onProgress && v.duration) onProgress(Math.min(1, mt / v.duration));
+        if (v.ended) return finish();
+        v.requestVideoFrameCallback(grab);
+        v.play().catch(reject);
+      };
+      v.addEventListener("playing", () => v.requestVideoFrameCallback(grab), { once: true });
+      v.addEventListener("ended", finish);
+    });
+  } finally { lmk.close(); }
+}
+
+/* --------------------------------------------------------------- examples */
+// Generated clips: SDXL identities (people who do not exist) animated by LivePortrait.
+// No dataset frame. Same identity in all three, so one calibration clip serves both.
+const EXAMPLES = [
+  { label: "Example: alert driver", calib: "assets/examples/syn02_calibration_alert.mp4",
+    target: "assets/examples/syn02_score_alert.mp4" },
+  { label: "Example: drowsy driver", calib: "assets/examples/syn02_calibration_alert.mp4",
+    target: "assets/examples/syn02_score_drowsy.mp4" },
+];
+
+async function asFile(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} failed to load (${r.status})`);
+  return new File([await r.blob()], url.split("/").pop(), { type: "video/mp4" });
+}
+
+{
+  const box = $("examples");
+  const p = document.createElement("p");
+  p.className = "note";
+  p.textContent = "No clips of your own? Each example pairs a calibration clip with a clip to " +
+    "score. Every face is generated; no dataset participant appears.";
+  const row = document.createElement("div");
+  row.className = "row";
+  for (const ex of EXAMPLES) {
+    const b = document.createElement("button");
+    b.className = "ghost"; b.textContent = ex.label;
+    b.addEventListener("click", async () => {
+      for (const x of row.querySelectorAll("button")) x.disabled = true;
+      try {
+        paint("f", null, null, "Loading the example clips.");
+        [fileState.alert, fileState.target] = await Promise.all([asFile(ex.calib), asFile(ex.target)]);
+        $("f-alert").value = ""; $("f-target").value = "";
+        await scoreFiles();
+      } catch (e) {
+        paint("f", null, null, "Failed: " + e.message);
+      } finally { for (const x of row.querySelectorAll("button")) x.disabled = false; }
+    });
+    row.append(b);
+  }
+  box.append(p, row);
 }
 
 /* ------------------------------------------------------------------- boot */
